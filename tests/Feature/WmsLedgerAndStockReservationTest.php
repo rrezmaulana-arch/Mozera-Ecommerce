@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Core\Models\Order;
-use App\Modules\Core\Models\Sku;
-use App\Modules\Wms\Models\PickPack;
+use App\Modules\Wms\Models\StockBalance;
+use App\Modules\Wms\Models\StockReservation;
 use App\Modules\Wms\Models\StockMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -46,26 +46,25 @@ class WmsLedgerAndStockReservationTest extends TestCase
         $this->assertTrue($deleteFailed, 'Ledger movement delete should be prevented by trigger.');
     }
 
-    public function test_picking_barcode_scan_verification(): void
+    public function test_store_order_packing_fulfills_stock_and_shipping_records_resi(): void
     {
-        $staff = User::where('role', 'warehouse_staff')->firstOrFail();
-        $pickPack = PickPack::where('status', 'picking')->firstOrFail();
-        $order = $pickPack->order;
-        $firstItem = $order->items->first();
+        $staff = User::where('role', 'store_admin')->firstOrFail();
+        $order = Order::where('order_number', 'ORD-20261115-002')->firstOrFail();
+        $reservation = StockReservation::where('order_id', $order->id)->firstOrFail();
+        $balance = StockBalance::forStore()->where('sku_id', $reservation->sku_id)->firstOrFail();
 
-        $this->actingAs($staff);
+        $this->actingAs($staff)->post(route('admin.store.orders.update-status', $order->id), [
+            'status' => 'packed',
+        ])->assertSessionHas('success');
 
-        // 1. Scan correct barcode
-        $response = $this->post("/admin/wms/picking/{$pickPack->id}/scan", [
-            'barcode' => $firstItem->sku->barcode,
-        ]);
-        $response->assertSessionHas('success');
+        $this->assertSame('fulfilled', $reservation->fresh()->status);
+        $this->assertSame($balance->physical_qty - $reservation->quantity, $balance->fresh()->physical_qty);
+        $this->assertSame($balance->available_qty, $balance->fresh()->available_qty);
 
-        // 2. Scan wrong barcode
-        $response = $this->post("/admin/wms/picking/{$pickPack->id}/scan", [
-            'barcode' => '999999999999',
-        ]);
-        $response->assertSessionHas('error');
+        $this->post(route('admin.store.orders.update-status', $order->id), [
+            'status' => 'shipped',
+            'tracking_number' => 'SHIP-1234',
+        ])->assertSessionHas('success');
+        $this->assertDatabaseHas('shipments', ['order_id' => $order->id, 'tracking_number' => 'SHIP-1234', 'status' => 'in_transit']);
     }
 }
-

@@ -17,7 +17,7 @@
                 <span class="text-3xl sm:text-4xl font-extrabold tracking-[0.25em] text-white block group-hover:text-[#DCC3AD] transition-colors">MOZÉRA</span>
                 <span class="text-[10px] sm:text-[11px] tracking-[0.3em] uppercase text-[#BA805E] font-medium block mt-1">Platform Terpadu • Timeless Modest Wear</span>
             </a>
-            <p class="text-xs text-neutral-400 max-w-sm mx-auto">Satu pintu gerbang operasional terintegrasi: E-Commerce Storefront, Warehouse WMS & CRM Retention.</p>
+            <p class="text-xs text-neutral-400 max-w-sm mx-auto">Kelola pesanan, produk, dan pelanggan MOZÉRA.</p>
         </div>
 
         @if(session('info'))
@@ -48,7 +48,7 @@
                             <button type="submit" class="w-full p-3.5 rounded-2xl bg-[#1a1a1f] hover:bg-[#22222a] border border-neutral-800 hover:border-[#BA805E]/50 transition-all text-left flex flex-col justify-between group cursor-pointer">
                                 <div class="flex items-center justify-between mb-1.5 w-full">
                                     <span class="font-bold text-white text-xs group-hover:text-[#DCC3AD] transition-colors truncate">{{ $user->name }}</span>
-                                    <span class="w-2 h-2 rounded-full {{ $user->role === 'owner' ? 'bg-[#BA805E]' : ($user->role === 'warehouse_staff' ? 'bg-amber-400' : ($user->role === 'crm_marketer' ? 'bg-cyan-400' : 'bg-emerald-400')) }}"></span>
+                                    <span class="w-2 h-2 rounded-full {{ $user->role === 'owner' ? 'bg-[#BA805E]' : ($user->role === 'crm_marketer' ? 'bg-cyan-400' : 'bg-emerald-400') }}"></span>
                                 </div>
                                 <div class="flex items-center justify-between text-[10px] w-full">
                                     <span class="text-neutral-400 uppercase tracking-wider font-semibold">{{ str_replace('_', ' ', $user->role) }}</span>
@@ -72,11 +72,11 @@
                 @csrf
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-1.5">Alamat Email Staf</label>
-                    <input type="email" name="email" value="miftah@itsfriday.id" required class="w-full px-4 py-3 bg-[#0d0d0f] border border-neutral-700/80 rounded-xl text-white placeholder-neutral-500 focus:outline-none focus:border-[#BA805E] transition-colors">
+                    <input type="email" name="email" value="{{ old('email') }}" autocomplete="username" required class="w-full px-4 py-3 bg-[#0d0d0f] border border-neutral-700/80 rounded-xl text-white placeholder-neutral-500 focus:outline-none focus:border-[#BA805E] transition-colors">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-neutral-300 mb-1.5">Kata Sandi</label>
-                    <input type="password" name="password" value="password123" required class="w-full px-4 py-3 bg-[#0d0d0f] border border-neutral-700/80 rounded-xl text-white placeholder-neutral-500 focus:outline-none focus:border-[#BA805E] transition-colors">
+                    <input type="password" name="password" autocomplete="current-password" required class="w-full px-4 py-3 bg-[#0d0d0f] border border-neutral-700/80 rounded-xl text-white placeholder-neutral-500 focus:outline-none focus:border-[#BA805E] transition-colors">
                 </div>
 
                 <div class="pt-2">
@@ -107,12 +107,7 @@
                     <p class="text-neutral-400 text-[10px]">Akses: Katalog, SKU, Pesanan, Drops, Retur</p>
                 </div>
                 <div class="bg-[#0d0d0f] p-2.5 rounded-xl border border-neutral-800/60">
-                    <p class="font-bold text-white">3. Gudang & WMS</p>
-                    <p class="text-neutral-400 text-[10px]">Email: <span class="font-mono text-white">gudang@itsfriday.id</span></p>
-                    <p class="text-neutral-400 text-[10px]">Akses: Ledger Stok, Inbound, Barcode Picking, SO</p>
-                </div>
-                <div class="bg-[#0d0d0f] p-2.5 rounded-xl border border-neutral-800/60">
-                    <p class="font-bold text-white">4. CRM & Pemasaran</p>
+                    <p class="font-bold text-white">3. CRM & Pemasaran</p>
                     <p class="text-neutral-400 text-[10px]">Email: <span class="font-mono text-white">crm@itsfriday.id</span></p>
                     <p class="text-neutral-400 text-[10px]">Akses: Pelanggan 360, RFM, Email Flows, UU PDP</p>
                 </div>

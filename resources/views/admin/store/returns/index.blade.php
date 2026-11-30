@@ -2,7 +2,7 @@
 
 @section('title', 'Retur & Karantina — ITSFRIDAY Admin')
 @section('page_title', 'Retur & Karantina Barang')
-@section('page_subtitle', 'Pengajuan Mandiri Pelanggan, Pemeriksaan Fisik & Restock Gudang')
+@section('page_subtitle', 'Pengajuan, pemeriksaan, dan pengembalian ke stok jual')
 
 @section('content')
 <div class="space-y-6">
@@ -36,9 +36,7 @@
                                 @endforeach
                             </td>
                             <td class="py-3.5 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ret->status === 'submitted' ? 'bg-amber-950 text-amber-300 border border-amber-800' : ($ret->status === 'inspected_passed' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-neutral-800 text-neutral-300') }}">
-                                    {{ ucfirst(str_replace('_', ' ', $ret->status)) }}
-                                </span>
+                                <x-admin.status-pill type="return" :status="$ret->status" />
                             </td>
                             <td class="py-3.5 px-4 text-right">
                                 <a href="{{ route('admin.store.returns.show', $ret->id) }}" class="text-brand-300 hover:underline font-semibold">Inspeksi & Proses</a>

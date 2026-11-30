@@ -1,720 +1,625 @@
 @extends('layouts.shop')
 
 @section('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')
-@section('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear santun, voal scarf ultrafine, dan tiered dress casual-elegan. #everydaymozera')
+@section('meta_description', 'Explore MOZÉRA modest wear from Indonesia. Discover printed kimono outerwear and heritage trench coats in the new campaign.')
+
+@push('head')
+@php
+    $orgSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'MOZÉRA',
+        'url' => url('/'),
+        'description' => 'Modest wear dan outerwear premium Indonesia: kimono outer dan trench linen.',
+    ];
+    $websiteSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => 'MOZÉRA',
+        'url' => url('/'),
+        'potentialAction' => [
+            '@type' => 'SearchAction',
+            'target' => url('/collections') . '?search={search_term_string}',
+            'query-input' => 'required name=search_term_string',
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($orgSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="application/ld+json">{!! json_encode($websiteSchema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
 
 @section('content')
-<div class="space-y-10 sm:space-y-14 lg:space-y-16">
+<div class="bg-[#FAF9F6] text-neutral-900">
 
-    <!-- HERO: TRY THE LOOK — INTERACTIVE VIRTUAL STYLING RUNWAY -->
-    <style>
-        /* Smooth Haute-Couture Stage Transitions */
-        .runway-model-item {
-            transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease-out !important;
-            will-change: transform, opacity;
-        }
-        .runway-angle-wrap {
-            transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms ease-out !important;
-            will-change: transform, opacity;
-        }
-        /* Saat 3 sudut pandang aktif, sembunyikan model lain secara halus tanpa lag repaint */
-        #open-runway-stage.angles-open .runway-model-item:not(.active-expanded) {
-            opacity: 0 !important;
-            pointer-events: none !important;
-            transform: scale(0.65) !important;
-        }
-    </style>
-    <section id="try-the-look" class="w-full relative pt-6 pb-10 lg:pt-8 lg:pb-12 bg-gradient-to-b from-[#FAF9F6] via-[#FAF8F4] to-[#FAF9F6] border-b border-[#EAE1D5]/70 select-none scroll-mt-16 overflow-hidden">
-        
-        <!-- Hero Runway Header -->
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center shrink-0 mb-3">
-            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.28em] font-semibold text-[#BA805E] block">
-                Virtual Styling Runway &bull; Koleksi Modest MOZÉRA
+    <!-- 1. FULL-BLEED CINEMA HERO (Video / Campaign Ad Carousel) -->
+    @php
+        $slides = isset($heroSlides) && $heroSlides->isNotEmpty()
+            ? $heroSlides
+            : collect([(object) [
+                'eyebrow' => 'Heritage Campaign 2026',
+                'title' => 'Modest Silhouettes, Crafted for Movement.',
+                'subtitle' => 'Outerwear linen dan kimono bermotif edisi terbatas dari Indonesia.',
+                'cta_label' => 'Belanja Koleksi',
+                'cta_url' => route('shop.catalog'),
+                'secondary_label' => 'Try The Look',
+                'secondary_url' => '#try-the-look',
+                'media_path' => '/images/try-the-look/look2-sept-trench.jpg',
+                'media_type' => 'image',
+                'display_mode' => 'cover',
+            ]]);
+    @endphp
+    <section
+        id="campaign-hero"
+        aria-roledescription="carousel"
+        aria-label="Video Kampanye dan Iklan MOZÉRA"
+        class="relative w-full h-[78vh] sm:h-[86vh] min-h-[520px] max-h-[860px] bg-[#14110F] text-white overflow-hidden select-none"
+    >
+        @foreach($slides as $sIdx => $slide)
+            <div
+                data-hero-slide="{{ $sIdx }}"
+                aria-hidden="{{ $loop->first ? 'false' : 'true' }}"
+                class="hero-slide {{ $loop->first ? 'is-active opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none' }} absolute inset-0 transition-opacity duration-700 ease-out flex items-end"
+            >
+                @if($slide->media_type === 'video')
+                    <video
+                        autoplay
+                        muted
+                        loop
+                        playsinline
+                        class="hero-video absolute inset-0 h-full w-full object-cover"
+                    >
+                        <source src="{{ $slide->media_path }}" type="video/mp4">
+                    </video>
+                @else
+                    <img
+                        src="{{ $slide->media_path }}"
+                        alt="{{ $slide->title }}"
+                        @if($loop->first) fetchpriority="high" @else loading="lazy" @endif
+                        class="hero-ken-burns absolute inset-0 h-full w-full object-cover object-[50%_20%]"
+                    >
+                @endif
+
+                <div class="absolute inset-0 bg-gradient-to-t from-[#120F0D]/85 via-[#120F0D]/25 to-[#120F0D]/10 pointer-events-none"></div>
+
+                <div class="relative z-10 mx-auto w-full max-w-[1320px] px-12 sm:px-16 lg:px-20 pb-20 sm:pb-24">
+                    <div class="max-w-xl space-y-3.5">
+                        @if(!empty($slide->eyebrow))
+                            <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.32em] font-medium text-[#E8CCB3]">
+                                {{ $slide->eyebrow }}
+                            </p>
+                        @endif
+                        <h1 class="font-serif text-[clamp(2.2rem,5vw,4.1rem)] font-normal leading-[1.03] tracking-tight text-white">
+                            {{ $slide->title }}
+                        </h1>
+                        @if(!empty($slide->subtitle))
+                            <p class="text-xs sm:text-sm text-stone-200/85 font-light max-w-md leading-relaxed">
+                                {{ $slide->subtitle }}
+                            </p>
+                        @endif
+                        <div class="pt-3 flex flex-wrap items-center gap-3.5">
+                            <a href="{{ $slide->cta_url }}" class="inline-flex items-center gap-2.5 bg-white text-neutral-950 hover:bg-[#BA805E] hover:text-white px-7 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition-all duration-300">
+                                <span>{{ $slide->cta_label }}</span>
+                                <span>&rarr;</span>
+                            </a>
+                            @if(!empty($slide->secondary_label) && !empty($slide->secondary_url))
+                                <a href="{{ $slide->secondary_url }}" class="inline-flex items-center gap-2 border border-white/50 bg-black/20 backdrop-blur-xs hover:bg-white hover:text-neutral-950 px-6 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white transition-all duration-300">
+                                    <span>{{ $slide->secondary_label }}</span>
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
+        @if($slides->count() > 1)
+            <button
+                type="button"
+                onclick="stepHeroSlide(-1)"
+                aria-label="Slide Sebelumnya"
+                class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/25 bg-black/25 hover:bg-white hover:text-neutral-950 text-white backdrop-blur-md flex items-center justify-center transition-all duration-300 cursor-pointer"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button
+                type="button"
+                onclick="stepHeroSlide(1)"
+                aria-label="Slide Berikutnya"
+                class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/25 bg-black/25 hover:bg-white hover:text-neutral-950 text-white backdrop-blur-md flex items-center justify-center transition-all duration-300 cursor-pointer"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        @endif
+
+        <!-- Bottom Bar: Slide Progress + Scroll Cue -->
+        <div class="absolute bottom-6 inset-x-0 z-30 mx-auto max-w-[1320px] px-12 sm:px-16 lg:px-20 flex items-center justify-between gap-4">
+            @if($slides->count() > 1)
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2" role="tablist" aria-label="Pilih slide kampanye">
+                        @foreach($slides as $sIdx => $slide)
+                            <button
+                                type="button"
+                                onclick="goToHeroSlide({{ $sIdx }})"
+                                data-hero-dot="{{ $sIdx }}"
+                                aria-label="Slide {{ $sIdx + 1 }}"
+                                class="hero-dot h-[2px] transition-all duration-300 cursor-pointer {{ $loop->first ? 'w-10 bg-white' : 'w-5 bg-white/35 hover:bg-white/70' }}"
+                            ></button>
+                        @endforeach
+                    </div>
+                    <span class="font-mono text-[10px] tracking-[0.2em] text-white/75 tabular-nums">
+                        <span id="hero-current-num">01</span>/{{ str_pad((string) $slides->count(), 2, '0', STR_PAD_LEFT) }}
+                    </span>
+                </div>
+            @else
+                <span></span>
+            @endif
+
+            <a href="#koleksi-terbaru" class="hidden sm:inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.26em] text-white/70 hover:text-white transition-colors">
+                <span>Scroll</span>
+                <span aria-hidden="true">&darr;</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- 2. WHISPER-QUIET ATELIER RIBBON -->
+    <div class="border-b border-[#EAE1D5]/80 bg-[#FAF9F6]">
+        <div class="mx-auto max-w-[1320px] px-4 sm:px-8 py-4 flex flex-wrap items-center justify-center sm:justify-between gap-x-8 gap-y-2 text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-neutral-500">
+            <span>Small-Batch Modest Outerwear</span>
+            <span class="hidden sm:inline text-[#D5C3AE]">&bull;</span>
+            <span>Wudhu-Friendly Cut</span>
+            <span class="hidden sm:inline text-[#D5C3AE]">&bull;</span>
+            <span>Crafted in Indonesia</span>
+            <span class="hidden sm:inline text-[#D5C3AE]">&bull;</span>
+            <span>Tukar Ukuran Mudah</span>
+        </div>
+    </div>
+
+    <!-- 3. NEW ARRIVALS: OPEN ASYMMETRIC EDITORIAL SPREAD (Zero Boxy Cards) -->
+    @if($featuredProducts->isNotEmpty())
+    <section id="koleksi-terbaru" class="mx-auto max-w-[1320px] px-4 sm:px-8 py-16 sm:py-24 scroll-mt-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+            <!-- Left: Editorial Index & Fluid List -->
+            <div class="lg:col-span-6 space-y-8 order-2 lg:order-1">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-[10px] uppercase tracking-[0.28em] font-semibold text-[#BA805E]">New Arrivals</span>
+                        <a href="{{ route('shop.catalog') }}" class="text-[11px] uppercase tracking-[0.16em] text-neutral-600 hover:text-[#BA805E] underline underline-offset-4 transition-colors">
+                            Semua Katalog
+                        </a>
+                    </div>
+                    <h2 id="na-title" class="font-serif text-[clamp(2.1rem,3.8vw,3.3rem)] font-medium text-neutral-950 leading-[1.06]">
+                        {{ $featuredProducts[0]->name }}
+                    </h2>
+                    <p id="na-desc" class="text-xs sm:text-sm text-neutral-600 font-light leading-relaxed max-w-md pt-1">
+                        {{ $featuredProducts[0]->description ?: 'Potongan santun dengan material ringan pilihan yang nyaman dipakai dari pagi hingga malam.' }}
+                    </p>
+                </div>
+
+                <!-- Price + Material Readout -->
+                <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+                    <span id="na-price" class="font-sans tabular-nums text-xl sm:text-2xl font-semibold text-neutral-950">
+                        {{ \App\Modules\Shared\Money\Money::format($featuredProducts[0]->min_price) }}
+                    </span>
+                    <span id="na-meta" class="text-xs text-[#8A4F35]">
+                        {{ collect([$featuredProducts[0]->series?->name, $featuredProducts[0]->material])->filter()->implode(' · ') }}
+                    </span>
+                </div>
+
+                <!-- Hairline Interactive Product List (No Boxes!) -->
+                <div class="divide-y divide-[#E6DDD0] border-y border-[#E6DDD0]" role="tablist" aria-label="Pilih produk terbaru">
+                    @foreach($featuredProducts->take(3) as $nIdx => $fp)
+                        <button
+                            type="button"
+                            onclick="selectNewArrival({{ $nIdx }})"
+                            onmouseenter="selectNewArrival({{ $nIdx }})"
+                            data-na-tab="{{ $nIdx }}"
+                            data-name="{{ $fp->name }}"
+                            data-desc="{{ $fp->description ?: 'Potongan santun dengan material ringan pilihan.' }}"
+                            data-price="{{ \App\Modules\Shared\Money\Money::format($fp->min_price) }}"
+                            data-meta="{{ collect([$fp->series?->name, $fp->material])->filter()->implode(' · ') }}"
+                            data-img="{{ $fp->primary_image }}"
+                            data-url="{{ route('shop.product', $fp->slug) }}"
+                            data-po="{{ $fp->is_preorder ? '1' : '0' }}"
+                            class="na-tab w-full py-4 flex items-center justify-between gap-4 text-left transition-all cursor-pointer group {{ $loop->first ? 'text-neutral-950' : 'text-neutral-400 hover:text-neutral-800' }}"
+                        >
+                            <div class="flex items-baseline gap-4 min-w-0">
+                                <span class="font-mono text-[11px] {{ $loop->first ? 'text-[#BA805E]' : 'text-neutral-400' }}">0{{ $nIdx + 1 }}</span>
+                                <span class="font-serif text-lg sm:text-xl font-medium truncate">{{ $fp->name }}</span>
+                            </div>
+                            <span class="shrink-0 text-xs font-sans tabular-nums">{{ \App\Modules\Shared\Money\Money::format($fp->min_price) }}</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                <div>
+                    <a id="na-cta" href="{{ route('shop.product', $featuredProducts[0]->slug) }}" class="inline-flex items-center gap-3 bg-neutral-950 hover:bg-[#BA805E] text-white px-8 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors">
+                        <span>Lihat Detail Produk</span>
+                        <span>&rarr;</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right: Clean Studio Stage (No Arch / No Pill) -->
+            <a id="na-img-link" href="{{ route('shop.product', $featuredProducts[0]->slug) }}" class="lg:col-span-6 order-1 lg:order-2 group relative flex items-end justify-center min-h-[380px] sm:min-h-[490px] pt-10 bg-gradient-to-b from-[#EFE7DB] to-[#F7F3EC] overflow-hidden">
+                <span id="na-po-badge" class="{{ $featuredProducts[0]->is_preorder ? '' : 'hidden' }} absolute top-5 left-5 bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8A4F35] z-10">
+                    Pre-Order
+                </span>
+                <img
+                    id="na-img"
+                    src="{{ $featuredProducts[0]->primary_image }}"
+                    alt="{{ $featuredProducts[0]->name }}"
+                    loading="lazy"
+                    class="relative z-10 h-[350px] sm:h-[460px] w-auto object-contain object-bottom group-hover:scale-[1.03] transition-transform duration-700 ease-out"
+                >
+            </a>
+        </div>
+    </section>
+    @endif
+
+    <!-- 4. TRY THE LOOK (Interactive 3-Angle Runway) -->
+    @if($curatedLooks->isNotEmpty())
+    <section id="try-the-look" class="w-full relative py-16 lg:py-22 bg-gradient-to-b from-[#F4EDE3] via-[#FAF6F0] to-[#FAF9F6] select-none scroll-mt-16 overflow-hidden">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 text-center shrink-0 mb-4">
+            <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.3em] font-semibold text-[#BA805E] block">
+                Modest Outerwear
             </span>
-            <h1 class="font-serif text-[clamp(2rem,4.5vw,3.2rem)] font-bold text-neutral-950 mt-1 tracking-tight leading-tight">
+            <h2 class="font-serif text-[clamp(2.1rem,4.6vw,3.3rem)] font-medium text-neutral-950 mt-1.5 tracking-tight leading-tight">
                 Try The <span class="italic font-normal text-[#BA805E]">Look.</span>
-            </h1>
-            <p class="text-xs sm:text-sm text-neutral-500 font-light mt-1 max-w-lg mx-auto">
-                Geser untuk memilih busana atau klik model di tengah untuk melihat 3 sudut pandang fitting.
+            </h2>
+            <p class="text-xs sm:text-sm text-neutral-500 font-light mt-1.5 max-w-md mx-auto">
+                Geser model di runway. Ketuk model tengah untuk melihat detail depan, samping, dan belakang.
             </p>
         </div>
 
-        <!-- FULL RUNWAY STAGE -->
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center justify-center my-auto">
-            
-            <!-- Models Runway Stage -->
-            <div class="relative w-full h-[330px] sm:h-[410px] md:h-[470px] lg:h-[520px] flex items-center justify-center pb-4 sm:pb-5 overflow-hidden" id="open-runway-stage">
-                
-                <!-- Soft Architectural Arch Backdrop -->
-                <div class="absolute inset-x-3 sm:inset-x-10 lg:inset-x-20 top-1.5 sm:top-2 bottom-3 sm:bottom-5 rounded-t-[130px] sm:rounded-t-[190px] lg:rounded-t-[240px] bg-gradient-to-b from-[#F3ECE2]/90 via-[#FAF7F2]/50 to-transparent border-t border-x border-[#E8DEC9]/70 pointer-events-none -z-0"></div>
+            <div class="relative w-full h-[330px] sm:h-[420px] md:h-[480px] lg:h-[530px] flex items-center justify-center pb-4 sm:pb-5 overflow-hidden" id="open-runway-stage">
+                <div class="absolute inset-x-3 sm:inset-x-10 lg:inset-x-20 top-2 bottom-4 rounded-t-[150px] sm:rounded-t-[220px] lg:rounded-t-[280px] bg-gradient-to-b from-white/75 via-white/30 to-transparent pointer-events-none -z-0"></div>
 
                 @foreach($curatedLooks as $idx => $look)
-                    <div 
-                        id="runway-model-{{ $idx }}" 
-                        onclick="onModelClick({{ $idx }})" 
-                        class="runway-model-item absolute bottom-2 sm:bottom-3 flex flex-col items-center justify-end cursor-pointer z-10 group"
+                    <div
+                        id="runway-model-{{ $idx }}"
+                        role="button" tabindex="{{ $loop->first ? 0 : -1 }}" aria-label="{{ $look['title'] }}, tampilkan atau tutup tiga sudut" aria-expanded="false"
+                        data-type="{{ $look['type_label'] }}" data-title="{{ $look['title'] }}" data-detail="{{ $look['vibe'] }}" data-url="{{ $look['product_url'] }}"
+                        class="runway-model-item {{ $loop->first ? 'is-current' : '' }} absolute bottom-2 sm:bottom-3 flex flex-col items-center justify-end cursor-pointer z-10 group"
                     >
-                        <!-- Cutout Model Image -->
-                        <div class="relative h-[255px] sm:h-[335px] md:h-[395px] lg:h-[460px] flex items-end justify-center">
-                            <!-- Side Angle Left -->
+                        <div class="relative h-[255px] sm:h-[340px] md:h-[400px] lg:h-[465px] flex items-end justify-center">
                             <div id="angle-side-wrap-{{ $idx }}" class="runway-angle-wrap absolute bottom-0 -left-16 sm:-left-28 md:-left-36 lg:-left-48 opacity-0 scale-90 -translate-x-6 z-0 flex flex-col items-center pointer-events-none">
-                                <span class="text-[9px] uppercase tracking-wider font-semibold text-neutral-700 bg-white/95 backdrop-blur-xs px-3 py-0.5 rounded-full border border-[#E8DEC9] shadow-2xs mb-1">
+                                <span class="text-[9px] uppercase tracking-[0.18em] font-semibold text-neutral-700 bg-[#FAF9F6]/95 border border-[#E6DDD0] px-2.5 py-0.5 mb-1">
                                     Tampak Samping
                                 </span>
-                                <img 
+                                <img
                                     id="angle-side-{{ $idx }}"
-                                    src="{{ $look['side_image'] }}" 
-                                    alt="Tampak Samping" 
-                                    class="h-[235px] sm:h-[310px] md:h-[365px] lg:h-[425px] w-auto max-w-none object-contain select-none"
+                                    src="{{ $look['side_image'] }}"
+                                    loading="lazy" alt="{{ $look['title'] }} — tampak samping"
+                                    class="h-[235px] sm:h-[315px] md:h-[370px] lg:h-[430px] w-auto max-w-none object-contain select-none"
                                 >
                             </div>
 
-                            <!-- Center Front Model -->
                             <div class="flex flex-col items-center z-10">
-                                <span id="angle-front-tag-{{ $idx }}" class="opacity-0 transition-opacity duration-300 text-[9px] uppercase tracking-wider font-semibold text-[#BA805E] bg-white/95 backdrop-blur-xs px-3 py-0.5 rounded-full border border-[#EADCCE] shadow-2xs mb-1 flex items-center gap-1">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-[#BA805E]"></span>
-                                    <span>Tampak Depan</span>
+                                <span id="angle-front-tag-{{ $idx }}" class="opacity-0 transition-opacity duration-300 text-[9px] uppercase tracking-[0.18em] font-semibold text-[#8A4F35] bg-[#FAF9F6]/95 border border-[#DFD2C0] px-2.5 py-0.5 mb-1">
+                                    Tampak Depan
                                 </span>
-                                <img 
+                                <img
                                     id="angle-front-{{ $idx }}"
-                                    src="{{ $look['model_image'] }}" 
-                                    alt="{{ $look['title'] }} — Model Modest MOZÉRA" 
-                                    class="h-[255px] sm:h-[335px] md:h-[395px] lg:h-[460px] w-auto max-w-none object-contain select-none pointer-events-none"
-                                    loading="eager"
+                                    src="{{ $look['model_image'] }}"
+                                    alt="{{ $look['title'] }} — Model Modest MOZÉRA"
+                                    class="h-[255px] sm:h-[340px] md:h-[400px] lg:h-[465px] w-auto max-w-none object-contain select-none pointer-events-none"
+                                    loading="lazy"
                                     style="image-rendering: auto; -webkit-backface-visibility: hidden; transform: translateZ(0);"
                                 >
                             </div>
 
-                            <!-- Back Angle Right -->
                             <div id="angle-back-wrap-{{ $idx }}" class="runway-angle-wrap absolute bottom-0 -right-16 sm:-right-28 md:-right-36 lg:-right-48 opacity-0 scale-90 translate-x-6 z-0 flex flex-col items-center pointer-events-none">
-                                <span class="text-[9px] uppercase tracking-wider font-semibold text-neutral-700 bg-white/95 backdrop-blur-xs px-3 py-0.5 rounded-full border border-[#E8DEC9] shadow-2xs mb-1">
+                                <span class="text-[9px] uppercase tracking-[0.18em] font-semibold text-neutral-700 bg-[#FAF9F6]/95 border border-[#E6DDD0] px-2.5 py-0.5 mb-1">
                                     Tampak Belakang
                                 </span>
-                                <img 
+                                <img
                                     id="angle-back-{{ $idx }}"
-                                    src="{{ $look['back_image'] }}" 
-                                    alt="Tampak Belakang" 
-                                    class="h-[235px] sm:h-[310px] md:h-[365px] lg:h-[425px] w-auto max-w-none object-contain select-none"
+                                    src="{{ $look['back_image'] }}"
+                                    loading="lazy" alt="{{ $look['title'] }} — tampak belakang"
+                                    class="h-[235px] sm:h-[315px] md:h-[370px] lg:h-[430px] w-auto max-w-none object-contain select-none"
                                 >
                             </div>
                         </div>
-
-                        <!-- Micro Hint on Active Center Model -->
-                        <div class="active-angle-hint opacity-0 transition-opacity duration-300 absolute -top-5 sm:-top-6 pointer-events-none">
-                            <span class="px-3 py-1 rounded-full bg-neutral-900/85 backdrop-blur-sm text-[9px] text-[#F2E6D8] tracking-wider flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-                                <svg class="w-3 h-3 text-[#BA805E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                <span id="angle-hint-text-{{ $idx }}">
-                                    Klik Foto: 3 Sudut Fitting
-                                </span>
-                            </span>
-                        </div>
-
-                        <!-- Hidden Form for bundle cart test -->
-                        <form action="{{ route('shop.cart.add-bundle') }}" method="POST" class="hidden">
-                            @csrf
-                            <input type="hidden" name="sku_ids[]" value="{{ $look['hero_sku']?->id }}">
-                            <input type="hidden" name="sku_ids[]" value="{{ $look['secondary_sku']?->id }}">
-                            <input type="hidden" name="bundle_title" value="Set {{ $look['title'] }}">
-                            <button type="submit" class="hidden">Beli 1 Look Lengkap</button>
-                        </form>
                     </div>
                 @endforeach
 
-                <!-- Smooth Round Arrow Controls -->
-                <button 
-                    type="button" 
-                    onclick="prevLook()" 
-                    aria-label="Look Sebelumnya" 
-                    class="flex absolute left-1 sm:left-3 xl:left-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-neutral-950 hover:text-white text-neutral-800 shadow-md border border-[#E8DEC9] backdrop-blur-md items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer z-30"
+                <button
+                    type="button"
+                    data-look-step="-1"
+                    aria-label="Look Sebelumnya"
+                    class="flex absolute left-2 sm:left-4 xl:left-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-neutral-950 hover:text-white text-neutral-800 shadow-sm backdrop-blur-md items-center justify-center transition-all duration-300 cursor-pointer z-30"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 19l-7-7 7-7"/></svg>
                 </button>
-                <button 
-                    type="button" 
-                    onclick="nextLook()" 
-                    aria-label="Look Berikutnya" 
-                    class="flex absolute right-1 sm:right-3 xl:right-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-neutral-950 hover:text-white text-neutral-800 shadow-md border border-[#E8DEC9] backdrop-blur-md items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer z-30"
+                <button
+                    type="button"
+                    data-look-step="1"
+                    aria-label="Look Berikutnya"
+                    class="flex absolute right-2 sm:right-4 xl:right-6 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-neutral-950 hover:text-white text-neutral-800 shadow-sm backdrop-blur-md items-center justify-center transition-all duration-300 cursor-pointer z-30"
                 >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5l7 7-7 7"/></svg>
                 </button>
-
             </div>
-
         </div>
 
-        <!-- ACTIVE LOOK DETAILS & SOFT PILL CTA -->
-        <div class="max-w-2xl mx-auto px-4 mt-4 flex flex-col items-center justify-center text-center z-20">
-            <span id="runway-look-type" class="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#BA805E]">
+        <div class="max-w-xl mx-auto px-4 mt-5 flex flex-col items-center justify-center text-center z-20">
+            <span id="runway-look-type" class="text-[10px] uppercase tracking-[0.26em] font-semibold text-[#BA805E]">
                 {{ $curatedLooks[0]['type_label'] }}
             </span>
-            <h2 id="runway-look-title" class="font-serif text-xl sm:text-2xl font-bold text-neutral-950 mt-1">
+            <h3 aria-live="polite" id="runway-look-title" class="font-serif text-2xl sm:text-3xl font-medium text-neutral-950 mt-1">
                 {{ $curatedLooks[0]['title'] }}
-            </h2>
-            <p id="runway-look-vibe" class="text-xs sm:text-sm text-neutral-600 max-w-lg mx-auto font-light leading-relaxed mt-1.5 mb-5">
+            </h3>
+            <p id="runway-look-vibe" class="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto font-light leading-relaxed mt-1.5 mb-6">
                 {{ $curatedLooks[0]['vibe'] }}
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <a id="runway-look-btn" href="{{ $curatedLooks[0]['product_url'] }}" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white bg-neutral-950 hover:bg-[#BA805E] px-7 py-3 rounded-full shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer">
-                    <span>Lihat Detail Busana</span>
+                <a id="runway-look-btn" href="{{ $curatedLooks[0]['product_url'] }}" class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white bg-neutral-950 hover:bg-[#BA805E] px-7 py-3.5 transition-colors cursor-pointer">
+                    <span>Shop this look</span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </a>
-                <a href="{{ route('shop.catalog') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-[#BA805E] px-5 py-3 rounded-full bg-white border border-[#E5DCCF] hover:border-[#BA805E] transition-all duration-300">
+                <a href="{{ route('shop.catalog') }}" class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-800 hover:text-[#BA805E] px-6 py-3.5 border border-neutral-900/25 hover:border-[#BA805E] transition-colors">
                     <span>Jelajahi Katalog</span>
                 </a>
             </div>
         </div>
-
     </section>
+    @endif
 
-    <!-- SECTION E: KARTU SERI (Atelier Editorial Showcase) -->
-    <section class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-end justify-between mb-6 pb-3 border-b border-[#EAE1D5]">
+    <!-- 5. STAGGERED EDITORIAL GALLERY — SHOP BY COLLECTION -->
+    @if($series->isNotEmpty())
+    <section class="mx-auto max-w-[1320px] px-4 sm:px-8 py-16 sm:py-24">
+        <div class="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-                <span class="text-[11px] uppercase tracking-[0.22em] text-[#BA805E] font-semibold">Koleksi Tematik</span>
-                <h2 class="font-serif text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold text-neutral-950 mt-0.5">
-                    Seri &amp; Rilisan Eksklusif
+                <span class="text-[10px] uppercase tracking-[0.28em] font-semibold text-[#BA805E]">The Collections</span>
+                <h2 class="font-serif text-[clamp(2rem,4vw,3.1rem)] font-medium text-neutral-950 mt-1 leading-tight">
+                    Shop by Collection
                 </h2>
             </div>
-            <a href="{{ route('shop.catalog') }}" class="text-xs font-semibold text-neutral-800 hover:text-[#BA805E] transition-colors pb-0.5 border-b border-neutral-800 hover:border-[#BA805E] shrink-0">
-                Semua Seri &rarr;
+            <a href="{{ route('shop.catalog') }}" class="text-[11px] uppercase tracking-[0.18em] text-neutral-700 hover:text-[#BA805E] underline underline-offset-4 transition-colors shrink-0">
+                Lihat Semua Seri &rarr;
             </a>
         </div>
 
-        <!-- Series Grid / Mobile Scroll-snap Carousel -->
-        <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 sm:gap-6 custom-scrollbar">
-            @foreach($series as $s)
-                @php
-                    $koleksiNum = '0' . ($loop->index + 1);
-                    $tipeBadge = $loop->index === 0 ? 'Tipe A: Siluet Lurus' : ($loop->index === 1 ? 'Tipe B: Siluet Fringe' : 'Heritage Limited');
-                @endphp
-                <a 
-                    href="{{ route('shop.catalog', ['series' => $s->code]) }}" 
-                    class="group relative w-[75vw] max-w-[290px] shrink-0 snap-center sm:w-full sm:max-w-none rounded-2xl sm:rounded-3xl overflow-hidden block shadow-xs hover:shadow-xl transition-all duration-500 bg-white border border-[#E8DEC9] hover:-translate-y-1 flex flex-col justify-between"
-                >
-                    <!-- Visual Model Frame -->
-                    <div class="relative h-[220px] sm:h-[250px] lg:h-[270px] bg-gradient-to-b from-[#FAF8F5] to-[#F2EAE0] flex items-center justify-center p-3 sm:p-4 overflow-hidden">
-                        <!-- Subtle Background Arch Motif -->
-                        <div class="absolute inset-x-8 top-3 bottom-0 rounded-t-full bg-white/50 border-t border-x border-white/80 pointer-events-none group-hover:scale-105 transition-transform duration-500"></div>
-
-                        <!-- Top Badges -->
-                        <div class="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-                            <span class="text-[9px] uppercase font-mono tracking-wider font-bold text-[#A66747] bg-white/95 px-2.5 py-0.5 rounded-full border border-[#E8DEC9] shadow-2xs">
-                                {{ $tipeBadge }}
-                            </span>
-                            <span class="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white/95 text-neutral-800 border border-[#E8DEC9] shadow-2xs">
-                                {{ $s->products_count }} Busana
-                            </span>
-                        </div>
-
-                        <!-- Modest Model Image -->
-                        <img 
-                            src="{{ $s->banner_image }}" 
-                            alt="{{ $s->name }} — Modest Collection" 
-                            loading="lazy" 
-                            class="h-full w-auto max-w-full object-contain group-hover:scale-105 transition-transform duration-700 block relative z-0"
-                        >
-                    </div>
-
-                    <!-- Editorial Content Section -->
-                    <div class="p-4 sm:p-5 bg-white space-y-1.5 flex-1 flex flex-col justify-between border-t border-[#F2ECE3]">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[10px] font-mono font-bold text-[#BA805E] uppercase tracking-wider">
-                                <span>Koleksi {{ $koleksiNum }}</span>
-                                <span class="text-neutral-400">Edisi Khusus</span>
-                            </div>
-                            <h3 class="font-serif text-lg font-bold tracking-tight text-neutral-950 group-hover:text-[#BA805E] transition-colors leading-snug">
-                                {{ $s->name }}
-                            </h3>
-                            <p class="text-xs text-neutral-500 line-clamp-2 font-light leading-relaxed">
-                                {{ str_replace('#everydayitsfriday', '#everydaymozera', $s->description) }}
-                            </p>
-                        </div>
-
-                        <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-bold text-neutral-900 group-hover:text-[#BA805E] transition-colors">
-                            <span class="text-[11px] uppercase tracking-wider">Jelajahi Koleksi</span>
-                            <span class="w-7 h-7 rounded-full bg-[#FAF8F5] group-hover:bg-[#BA805E] group-hover:text-white flex items-center justify-center transition-all duration-300 text-xs text-[#BA805E] border border-[#E8DEC9] group-hover:border-transparent">
-                                &rarr;
-                            </span>
-                        </div>
-                    </div>
-                </a>
-            @endforeach
-        </div>
-    </section>
-
-    <!-- JAVASCRIPT: 0-LATENCY HARDWARE-ACCELERATED OPEN RUNWAY -->
-    <script>
-        (function() {
-            const looks = @json($curatedLooks);
-            let currentLookIdx = 0;
-            let anglesOpen = false;
-
-            window.onModelClick = function(idx) {
-                if (idx === currentLookIdx) {
-                    // Klik model tengah: Toggle buka/tutup gambar samping & belakang langsung di panggung!
-                    toggleAngles(idx);
-                } else {
-                    // Tutup sudut otomatis jika pindah model
-                    closeAnglesInline();
-                    switchLook(idx);
-                }
-            };
-
-            window.toggleAngles = function(idx) {
-                const look = looks[idx];
-                if (!look) return;
-
-                const stage = document.getElementById('open-runway-stage');
-                const activeModel = document.getElementById(`runway-model-${idx}`);
-                const sideWrap = document.getElementById(`angle-side-wrap-${idx}`);
-                const backWrap = document.getElementById(`angle-back-wrap-${idx}`);
-                const frontTag = document.getElementById(`angle-front-tag-${idx}`);
-                const frontImg = document.getElementById(`angle-front-${idx}`);
-                const hintText = document.getElementById(`angle-hint-text-${idx}`);
-
-                anglesOpen = !anglesOpen;
-
-                if (anglesOpen) {
-                    if (stage) stage.classList.add('angles-open');
-                    if (activeModel) activeModel.classList.add('active-expanded');
-
-                    // Buka jejer ke kiri & kanan dengan transisi smooth
-                    if (sideWrap) {
-                        sideWrap.style.opacity = '1';
-                        sideWrap.style.transform = 'translate3d(-24px, 0px, 0px) scale(0.96)';
-                        sideWrap.style.pointerEvents = 'auto';
-                    }
-                    if (backWrap) {
-                        backWrap.style.opacity = '1';
-                        backWrap.style.transform = 'translate3d(24px, 0px, 0px) scale(0.96)';
-                        backWrap.style.pointerEvents = 'auto';
-                    }
-                    if (frontTag) {
-                        frontTag.style.opacity = '1';
-                    }
-                    if (frontImg) {
-                        frontImg.style.transform = 'scale(1.02)';
-                    }
-                    if (hintText) hintText.textContent = 'Klik Model untuk Menutup Sudut';
-                } else {
-                    // Tutup kembali
-                    closeAnglesInline();
-                    switchLook(idx);
-                }
-            };
-
-            window.closeAnglesInline = function() {
-                anglesOpen = false;
-                const stage = document.getElementById('open-runway-stage');
-                if (stage) stage.classList.remove('angles-open');
-
-                looks.forEach((look, idx) => {
-                    const activeModel = document.getElementById(`runway-model-${idx}`);
-                    const sideWrap = document.getElementById(`angle-side-wrap-${idx}`);
-                    const backWrap = document.getElementById(`angle-back-wrap-${idx}`);
-                    const frontTag = document.getElementById(`angle-front-tag-${idx}`);
-                    const frontImg = document.getElementById(`angle-front-${idx}`);
-                    const hintText = document.getElementById(`angle-hint-text-${idx}`);
-
-                    if (activeModel) {
-                        activeModel.classList.remove('active-expanded');
-                    }
-
-                    if (sideWrap) {
-                        sideWrap.style.opacity = '0';
-                        sideWrap.style.transform = 'translate3d(-40px, 0px, 0px) scale(0.85)';
-                        sideWrap.style.pointerEvents = 'none';
-                    }
-                    if (backWrap) {
-                        backWrap.style.opacity = '0';
-                        backWrap.style.transform = 'translate3d(40px, 0px, 0px) scale(0.85)';
-                        backWrap.style.pointerEvents = 'none';
-                    }
-                    if (frontTag) {
-                        frontTag.style.opacity = '0';
-                    }
-                    if (frontImg) {
-                        frontImg.style.transform = 'scale(1)';
-                    }
-                    if (hintText) {
-                        hintText.textContent = 'Klik Foto: 3 Sudut Fitting';
-                    }
-                });
-            };
-
-            window.switchLook = function(idx) {
-                if (idx < 0 || idx >= looks.length) return;
-                // Otomatis tutup sudut fitting saat berpindah model/panah
-                closeAnglesInline();
-                currentLookIdx = idx;
-
-                const screenW = window.innerWidth;
-                const spacing = screenW >= 1024 ? 220 : (screenW >= 640 ? 150 : 105);
-
-                // Circular Shortest Distance Wrap (True Seamless Infinite Loop - No Mental/Teleport)
-                looks.forEach((look, i) => {
-                    const item = document.getElementById(`runway-model-${i}`);
-                    if (!item) return;
-
-                    item.style.display = '';
-                    item.style.visibility = '';
-
-                    let diff = i - currentLookIdx;
-                    while (diff > looks.length / 2) diff -= looks.length;
-                    while (diff < -looks.length / 2) diff += looks.length;
-
-                    const hint = item.querySelector('.active-angle-hint');
-                    const shadow = item.querySelector('.model-floor-shadow');
-
-                    if (diff === 0) {
-                        // Center Active Model: Scale 1.05, 100% Opacity, Ground Shadow Active
-                        item.style.transform = 'translate3d(0px, 0px, 0px) scale(1.05)';
-                        item.style.opacity = '1';
-                        item.style.zIndex = '30';
-                        item.style.pointerEvents = 'auto';
-                        if (hint) {
-                            hint.style.opacity = '1';
-                        }
-                        if (shadow) {
-                            shadow.style.opacity = '1';
-                            shadow.style.transform = 'scale(1.1)';
-                        }
-                    } else if (Math.abs(diff) > 2) {
-                        // Far models: hidden without jumping
-                        item.style.transform = `translate3d(${diff * spacing}px, 0px, 0px) scale(0.6)`;
-                        item.style.opacity = '0';
-                        item.style.zIndex = '5';
-                        item.style.pointerEvents = 'none';
-                        if (hint) hint.style.opacity = '0';
-                        if (shadow) shadow.style.opacity = '0';
-                    } else {
-                        // Flanking Models (Left or Right): Scale 0.82, Low Opacity, Behind
-                        const posX = diff * spacing;
-                        const scale = Math.max(0.70, 0.84 - Math.abs(diff) * 0.08);
-                        const opacity = Math.abs(diff) === 1 ? '0.35' : '0.12';
-
-                        item.style.transform = `translate3d(${posX}px, 0px, 0px) scale(${scale})`;
-                        item.style.opacity = opacity;
-                        item.style.zIndex = `${20 - Math.abs(diff)}`;
-                        item.style.pointerEvents = 'auto';
-                        if (hint) {
-                            hint.style.opacity = '0';
-                        }
-                        if (shadow) {
-                            shadow.style.opacity = '0.35';
-                            shadow.style.transform = 'scale(0.85)';
-                        }
-                    }
-                });
-
-                // 3. Update Dedicated Active Look Badge, Title, Vibe & Link
-                const activeLook = looks[currentLookIdx];
-                const typeEl = document.getElementById('runway-look-type');
-                const titleEl = document.getElementById('runway-look-title');
-                const vibeEl = document.getElementById('runway-look-vibe');
-                const btnEl = document.getElementById('runway-look-btn');
-                if (typeEl && activeLook) typeEl.textContent = activeLook.type_label;
-                if (titleEl && activeLook) titleEl.textContent = activeLook.title;
-                if (vibeEl && activeLook) vibeEl.textContent = activeLook.vibe;
-                if (btnEl && activeLook) btnEl.href = activeLook.product_url;
-            };
-
-            window.nextLook = function() {
-                closeAnglesInline();
-                switchLook((currentLookIdx + 1) % looks.length);
-            };
-
-            window.prevLook = function() {
-                closeAnglesInline();
-                switchLook((currentLookIdx - 1 + looks.length) % looks.length);
-            };
-
-            // Touch Swipe Support for Mobile
-            let touchStartX = 0;
-            let touchEndX = 0;
-            const stage = document.getElementById('open-runway-stage');
-            if (stage) {
-                stage.addEventListener('touchstart', e => {
-                    touchStartX = e.changedTouches[0].screenX;
-                }, { passive: true });
-                stage.addEventListener('touchend', e => {
-                    touchEndX = e.changedTouches[0].screenX;
-                    const diff = touchStartX - touchEndX;
-                    if (Math.abs(diff) > 45) {
-                        if (diff > 0) nextLook();
-                        else prevLook();
-                    }
-                }, { passive: true });
-            }
-
-            document.addEventListener('keydown', e => {
-                if (e.key === 'Escape') closeAnglesModal();
-                if (e.key === 'ArrowRight') nextLook();
-                if (e.key === 'ArrowLeft') prevLook();
-            });
-
-            window.addEventListener('resize', () => switchLook(currentLookIdx));
-            document.addEventListener('DOMContentLoaded', () => switchLook(0));
-            switchLook(0);
-        })();
-    </script>
-
-    <!-- SECTION F: KOLEKSI TERPOPULER (Fluid Soft Editorial Grid) -->
-    <section class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-end justify-between mb-6 pb-3 border-b border-[#EAE1D5]">
-            <div>
-                <span class="text-[11px] uppercase tracking-[0.22em] text-[#BA805E] font-semibold">Pilihan Favorit</span>
-                <h2 class="font-serif text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold text-neutral-950 mt-0.5">
-                    Koleksi Terpopuler
-                </h2>
-            </div>
-            <a href="{{ route('shop.catalog') }}" class="text-xs font-semibold text-neutral-800 hover:text-[#BA805E] transition-colors pb-0.5 border-b border-neutral-800 hover:border-[#BA805E] shrink-0">
-                Lihat Semua &rarr;
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            @foreach($featuredProducts as $product)
-                @php
-                    $colorMap = [
-                        'Terracotta' => '#BA805E',
-                        'Sage Green' => '#8C9A86',
-                        'Indigo Navy' => '#2D3A4B',
-                        'Heritage Parang' => '#6A4A33',
-                        'Dusty Pink' => '#D8A49B',
-                        'Olive Ash' => '#878C74',
-                        'Ivory Sand' => '#DCD3C5',
-                        'Burgundy Wine' => '#691F2B',
-                        'Midnight Indigo' => '#1F2430',
-                    ];
-                    $uniqueColors = $product->skus->pluck('color')->filter()->unique()->values();
-                    $isScarf = str_contains(strtolower($product->slug), 'scarf');
-                @endphp
-                <a href="{{ route('shop.product', $product->slug) }}" class="group block">
-                    <!-- Soft Warm Editorial Frame -->
-                    <div class="relative h-[240px] sm:h-[290px] rounded-2xl bg-gradient-to-b from-[#FAF8F5] to-[#F2ECE3] border border-[#EDE6DC] group-hover:border-[#D9C7B4] group-hover:shadow-md overflow-hidden flex items-center justify-center p-4 transition-all duration-300">
-                        @if($product->is_preorder)
-                            <span class="absolute top-3 left-3 text-[9px] uppercase tracking-[0.14em] font-semibold text-[#8A4F35] bg-white/90 px-2.5 py-0.5 rounded-full border border-[#E8DEC9] z-10">
-                                Pre-Order
-                            </span>
-                        @endif
-
-                        <img
-                            src="{{ $product->primary_image }}"
-                            alt="{{ $product->name }}"
-                            loading="lazy"
-                            class="{{ $isScarf ? 'w-auto max-h-[82%] object-contain rounded-xl' : 'h-full w-auto max-w-full object-contain' }} group-hover:scale-[1.04] transition-transform duration-500 block"
-                        >
-                    </div>
-
-                    <!-- Clean Soft Caption -->
-                    <div class="pt-3 px-0.5 space-y-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] uppercase tracking-wider text-neutral-400">
-                                {{ $product->series?->name ?? ucfirst($product->category) }}
-                            </span>
-                            @if($uniqueColors->count() > 0)
-                                <div class="flex items-center gap-1">
-                                    @foreach($uniqueColors->take(4) as $col)
-                                        <span class="w-2.5 h-2.5 rounded-full border border-neutral-300/60 block" style="background-color: {{ $colorMap[$col] ?? '#BA805E' }};" title="{{ $col }}"></span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-
-                        <h3 class="font-serif text-sm sm:text-base font-medium text-neutral-950 group-hover:text-[#BA805E] transition-colors leading-snug line-clamp-2">
-                            {{ $product->name }}
-                        </h3>
-
-                        <p class="text-xs sm:text-sm text-neutral-700">
-                            {{ \App\Modules\Shared\Money\Money::format($product->min_price) }}
-                        </p>
-                    </div>
-                </a>
-            @endforeach
-        </div>
-    </section>
-
-    <!-- EDITORIAL CRAFTSMANSHIP BAND (Organic Wave Transition — Filosofi Bahan & Jahitan) -->
-    <section class="w-full relative overflow-hidden">
-        <!-- Top Smooth Silk Wave -->
-        <div class="w-full leading-none overflow-hidden -mb-px pointer-events-none">
-            <svg class="w-full h-10 sm:h-16 lg:h-20 block" viewBox="0 0 1440 96" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                <path fill="#191614" d="M0,56 C320,104 720,8 1080,44 C1260,62 1380,58 1440,48 L1440,96 L0,96 Z"></path>
-            </svg>
-        </div>
-
-        <!-- Dark Warm Editorial Body -->
-        <div class="w-full bg-[#191614] text-[#F5EFE6] py-12 sm:py-16 lg:py-20">
-            <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                    <!-- Left Editorial Headline -->
-                    <div class="lg:col-span-5 space-y-4">
-                        <span class="text-[11px] uppercase tracking-[0.25em] text-[#D4A383] font-medium block">
-                            Filosofi Jahitan &amp; Material
-                        </span>
-                        <h2 class="font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-white tracking-tight">
-                            Dirancang untuk <span class="italic font-normal text-[#D4A383]">Nyaman Sepanjang Hari.</span>
-                        </h2>
-                        <p class="text-xs sm:text-sm text-neutral-400 font-light leading-relaxed max-w-md">
-                            Setiap potongan MOZÉRA melewati pemilihan serat kain yang sejuk di iklim tropis, finishing jahitan butik yang rapi, serta proporsi modest yang leluasa bergerak.
-                        </p>
-                        <div class="pt-2">
-                            <a href="{{ route('shop.catalog') }}" class="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-[#191614] bg-[#F5EFE6] hover:bg-[#D4A383] hover:text-white px-6 py-3 rounded-full transition-all duration-300">
-                                <span>Lihat Semua Material</span>
-                                <span>&rarr;</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Right 3 Craftsmanship Pillars -->
-                    <div class="lg:col-span-7 divide-y divide-white/10 border-y border-white/10">
-                        <div class="py-5 sm:py-6 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-8">
-                            <span class="text-xs font-mono text-[#D4A383] tracking-widest shrink-0">01</span>
-                            <div class="space-y-1">
-                                <h3 class="font-serif text-lg sm:text-xl font-semibold text-white">Rayon Twill &amp; Washed Linen Pilihan</h3>
-                                <p class="text-xs sm:text-sm text-neutral-400 font-light leading-relaxed">
-                                    Serat kain yang jatuh lembut, adem saat dipakai beraktivitas, tidak menerawang, dan tidak mudah kusut.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="py-5 sm:py-6 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-8">
-                            <span class="text-xs font-mono text-[#D4A383] tracking-widest shrink-0">02</span>
-                            <div class="space-y-1">
-                                <h3 class="font-serif text-lg sm:text-xl font-semibold text-white">Voal Ultrafine 120&times;120 Lasercut</h3>
-                                <p class="text-xs sm:text-sm text-neutral-400 font-light leading-relaxed">
-                                    Berkilau halus, mudah dibentuk tegak di dahi, ringan di telinga, dan menutup dada secara proporsional.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="py-5 sm:py-6 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-8">
-                            <span class="text-xs font-mono text-[#D4A383] tracking-widest shrink-0">03</span>
-                            <div class="space-y-1">
-                                <h3 class="font-serif text-lg sm:text-xl font-semibold text-white">Siluet Santun &amp; Wudhu-Friendly</h3>
-                                <p class="text-xs sm:text-sm text-neutral-400 font-light leading-relaxed">
-                                    Potongan longgar yang rapi untuk agenda kuliah, kantor, hingga kondangan — dilengkapi garansi tukar ukuran 7 hari.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Bottom Smooth Silk Wave -->
-        <div class="w-full leading-none overflow-hidden -mt-px pointer-events-none">
-            <svg class="w-full h-10 sm:h-16 lg:h-20 block" viewBox="0 0 1440 96" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-                <path fill="#191614" d="M0,0 L1440,0 L1440,42 C1120,96 720,4 360,52 C180,76 60,64 0,48 Z"></path>
-            </svg>
-        </div>
-    </section>
-
-    <!-- G2: PANDUAN PANJANG OUTER (Soft Modern Luxury Size Guide) -->
-    <section id="fit-helper" class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
-        <div class="bg-white rounded-3xl border border-[#EAE1D5] p-6 sm:p-9 shadow-2xs">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                <!-- Left: Heading & Height Slider -->
-                <div class="lg:col-span-6 space-y-5">
-                    <div>
-                        <span class="text-[11px] uppercase tracking-[0.2em] text-[#BA805E] font-semibold">Panduan Ukuran</span>
-                        <h3 class="font-serif text-2xl sm:text-3xl font-bold text-neutral-950 mt-1">
-                            Cek Jatuh Panjang Outer
-                        </h3>
-                        <p class="text-xs sm:text-sm text-neutral-600 font-light mt-1.5 leading-relaxed">
-                            Geser tinggi badan Anda untuk melihat estimasi jatuh ujung outer dan rekomendasi panjang yang paling pas.
-                        </p>
-                    </div>
-
-                    <div class="bg-[#FAF8F5] rounded-2xl border border-[#EAE1D5] p-5 space-y-4">
-                        <div class="flex items-baseline justify-between">
-                            <div>
-                                <span class="text-[10px] uppercase tracking-wider text-neutral-400 block">Tinggi Badan</span>
-                                <div class="flex items-baseline gap-1 mt-0.5">
-                                    <span class="font-serif text-3xl sm:text-4xl font-bold text-neutral-950" id="fit-height-number">158</span>
-                                    <span class="text-sm text-[#BA805E] font-serif">cm</span>
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <span class="text-[10px] uppercase tracking-wider text-neutral-400 block">Rekomendasi Panjang</span>
-                                <span class="font-serif text-xl sm:text-2xl font-bold text-[#BA805E]" id="fit-result-length">110 cm</span>
-                            </div>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <input
-                                type="range"
-                                id="fit-range-slider"
-                                min="148"
-                                max="175"
-                                value="158"
-                                oninput="onFitSliderChange(this.value)"
-                                class="w-full h-2 bg-[#E8DEC9] rounded-full appearance-none cursor-pointer accent-[#BA805E]"
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 lg:gap-12 items-start">
+            @foreach($series as $sIdx => $collection)
+                <a href="{{ route('shop.catalog', ['series' => $collection->code]) }}" class="group block {{ $sIdx === 1 ? 'sm:mt-12' : '' }}">
+                    <div class="relative aspect-[4/5] overflow-hidden bg-gradient-to-b from-[#EFE7DB] to-[#F7F3EC] flex items-end justify-center pt-8 px-4">
+                        @if($collection->banner_image)
+                            <img
+                                src="{{ $collection->banner_image }}"
+                                alt="Koleksi {{ $collection->name }} MOZÉRA"
+                                loading="lazy"
+                                class="h-[92%] w-auto max-w-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                             >
-                            <div class="flex justify-between text-[10px] text-neutral-400">
-                                <span>148 cm</span>
-                                <span>155 cm</span>
-                                <span>162 cm</span>
-                                <span>170 cm</span>
-                                <span>175 cm</span>
+                        @endif
+                    </div>
+                    <div class="pt-5 space-y-1.5">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <h3 class="font-serif text-2xl sm:text-[1.7rem] font-medium text-neutral-950 group-hover:text-[#BA805E] transition-colors">
+                                {{ $collection->name }}
+                            </h3>
+                            <span class="shrink-0 font-mono text-[10px] uppercase tracking-wider text-neutral-500">
+                                {{ $collection->products_count }} pcs
+                            </span>
+                        </div>
+                        @if($collection->description)
+                            <p class="text-xs sm:text-sm leading-relaxed text-neutral-600 font-light line-clamp-2">
+                                {{ $collection->description }}
+                            </p>
+                        @endif
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
+
+    <!-- 6. EXCLUSIVE DROP — EDITORIAL 50/50 SPLIT (Sharp Luxury, Zero Pills / Zero Small Arch) -->
+    @if(!empty($spotlightDrop) && $spotlightDrop->items->isNotEmpty())
+    @php
+        $dropItem = $spotlightDrop->items->first();
+        $dropProduct = $dropItem?->sku?->product;
+        $remainingQuota = max(0, $spotlightDrop->items->sum('drop_quota') - $spotlightDrop->items->sum('sold_count'));
+    @endphp
+    @if($dropProduct)
+    <section id="exclusive-drop" class="w-full border-y border-[#E6DDD0] bg-[#EFE8DD]">
+        <div class="mx-auto max-w-[1320px] grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <!-- Left: Full-Height Editorial Visual -->
+            <div class="lg:col-span-6 bg-[#E5DBCD] flex items-end justify-center pt-10 px-6 min-h-[380px] sm:min-h-[480px]">
+                <img
+                    src="{{ $spotlightDrop->banner_url ?: $dropProduct->primary_image }}"
+                    alt="{{ $spotlightDrop->title }}"
+                    loading="lazy"
+                    class="h-[360px] sm:h-[460px] w-auto object-contain object-bottom"
+                >
+            </div>
+
+            <!-- Right: Sharp Editorial Typography & Drop Info -->
+            <div class="lg:col-span-6 px-6 sm:px-12 lg:px-16 py-12 sm:py-16 flex flex-col justify-center space-y-6">
+                <div class="flex flex-wrap items-center gap-3 text-[10px] uppercase tracking-[0.26em] font-semibold">
+                    <span class="{{ $spotlightDrop->isLive() ? 'text-emerald-800' : 'text-[#8A4F35]' }}">
+                        {{ $spotlightDrop->isLive() ? 'Live Drop' : 'Limited Release' }}
+                    </span>
+                    <span class="text-neutral-400">/</span>
+                    <span class="text-neutral-600">{{ $spotlightDrop->drop_time->translatedFormat('d M Y · H:i') }} WIB</span>
+                </div>
+
+                <h2 class="font-serif text-[clamp(2rem,3.8vw,3.2rem)] font-medium leading-[1.06] text-neutral-950">
+                    {{ $spotlightDrop->title }}
+                </h2>
+
+                <p class="text-xs sm:text-sm text-neutral-700 font-light leading-relaxed max-w-md">
+                    {{ $spotlightDrop->description ?: ($dropProduct->description ? Str::limit(strip_tags($dropProduct->description), 150) : 'Rilisan eksklusif dengan alokasi kuota terbatas.') }}
+                </p>
+
+                <div class="grid grid-cols-2 gap-6 py-4 border-y border-[#D9CEBE] max-w-sm">
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-neutral-500">Kuota Tersisa</span>
+                        <strong class="font-sans tabular-nums text-xl font-semibold text-neutral-950">{{ $remainingQuota }} pcs</strong>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-[0.2em] text-neutral-500">Harga Rilis</span>
+                        <strong class="font-sans tabular-nums text-xl font-semibold text-[#8A4F35]">{{ \App\Modules\Shared\Money\Money::format($dropProduct->min_price) }}</strong>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="{{ route('shop.product', ['slug' => $dropProduct->slug, 'variant' => $dropItem->sku?->sku_code]) }}"
+                        class="inline-flex items-center gap-3 bg-neutral-950 hover:bg-[#BA805E] text-white px-8 py-3.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors">
+                        <span>Lihat Rilisan Drop</span>
+                        <span>&rarr;</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+    @endif
+    @endif
+
+    <!-- 7. PANDUAN UKURAN — FLUID ATELIER FIT MIRROR (Real Studio Model, Open Layout) -->
+    <section id="fit-helper" class="mx-auto max-w-[1280px] px-4 sm:px-8 py-16 sm:py-24 scroll-mt-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <!-- Left: Open Controls (No Heavy Box) -->
+            <div class="lg:col-span-6 space-y-7">
+                <div class="space-y-2">
+                    <span class="text-[10px] uppercase tracking-[0.28em] text-[#BA805E] font-semibold">Fit Concierge</span>
+                    <h2 class="font-serif text-[clamp(2rem,3.6vw,3rem)] font-medium text-neutral-950 leading-[1.08]">
+                        Cek Jatuh Panjang Outer
+                    </h2>
+                    <p class="text-xs sm:text-sm text-neutral-600 font-light leading-relaxed max-w-md">
+                        Geser tinggi badan dan pilih gaya potongan untuk melihat jatuhnya ujung outer pada foto model studio.
+                    </p>
+                </div>
+
+                <!-- Live Height & Recommended Length -->
+                <div class="space-y-6 pt-2">
+                    <div class="flex items-end justify-between gap-4 border-b border-[#E6DDD0] pb-5">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-[0.2em] text-neutral-500 block">Tinggi Badan Anda</span>
+                            <div class="flex items-baseline gap-1.5 mt-1">
+                                <span class="font-sans tabular-nums text-4xl sm:text-5xl font-semibold tracking-tight text-neutral-950" id="fit-height-number">158</span>
+                                <span class="text-sm font-medium text-[#BA805E]">cm</span>
                             </div>
                         </div>
+                        <div class="text-right">
+                            <span class="text-[10px] uppercase tracking-[0.2em] text-neutral-500 block">Panjang Ideal</span>
+                            <span class="font-sans tabular-nums text-3xl sm:text-4xl font-semibold tracking-tight text-[#BA805E] mt-1 block" id="fit-result-length">110 cm</span>
+                        </div>
+                    </div>
 
-                        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs" id="fit-buttons">
-                            <button type="button" onclick="setFitSlider(152)" class="fit-btn px-3.5 py-1.5 rounded-full border border-[#E5DCCF] bg-white hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
-                                150–155 cm
-                            </button>
-                            <button type="button" onclick="setFitSlider(158)" class="fit-btn px-3.5 py-1.5 rounded-full border border-neutral-900 bg-neutral-900 text-white font-medium transition-all cursor-pointer">
-                                156–160 cm
-                            </button>
-                            <button type="button" onclick="setFitSlider(163)" class="fit-btn px-3.5 py-1.5 rounded-full border border-[#E5DCCF] bg-white hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
-                                161–165 cm
-                            </button>
-                            <button type="button" onclick="setFitSlider(168)" class="fit-btn px-3.5 py-1.5 rounded-full border border-[#E5DCCF] bg-white hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
-                                166+ cm
-                            </button>
+                    <div class="space-y-2">
+                        <input
+                            type="range"
+                            id="fit-range-slider"
+                            min="148"
+                            max="175"
+                            value="158"
+                            aria-label="Tinggi badan dalam sentimeter"
+                            oninput="onFitSliderChange(this.value)"
+                            class="w-full h-1 bg-[#DED2C2] rounded-full appearance-none cursor-pointer accent-[#BA805E]"
+                        >
+                        <div class="flex justify-between text-[10px] tabular-nums text-neutral-400">
+                            <span>148 cm</span>
+                            <span>155 cm</span>
+                            <span>162 cm</span>
+                            <span>170 cm</span>
+                            <span>175 cm</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs" id="fit-buttons">
+                        <button type="button" onclick="setFitSlider(152)" class="fit-btn px-4 py-2 border border-[#DFD2C0] bg-transparent hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
+                            150–155 cm
+                        </button>
+                        <button type="button" onclick="setFitSlider(158)" class="fit-btn px-4 py-2 border border-neutral-950 bg-neutral-950 text-white font-medium transition-all cursor-pointer">
+                            156–160 cm
+                        </button>
+                        <button type="button" onclick="setFitSlider(163)" class="fit-btn px-4 py-2 border border-[#DFD2C0] bg-transparent hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
+                            161–165 cm
+                        </button>
+                        <button type="button" onclick="setFitSlider(168)" class="fit-btn px-4 py-2 border border-[#DFD2C0] bg-transparent hover:border-neutral-900 font-medium transition-all text-neutral-700 cursor-pointer">
+                            166+ cm
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <span class="text-[11px] uppercase tracking-wider text-neutral-500">Gaya Potongan</span>
+                        <div class="inline-flex border border-[#DFD2C0] text-[11px]" id="fit-style-tabs">
+                            <button type="button" onclick="setFitStyle('regular', this)" class="fit-style-btn px-4 py-1.5 bg-neutral-950 text-white font-semibold transition-colors">Pas Santun</button>
+                            <button type="button" onclick="setFitStyle('relaxed', this)" class="fit-style-btn px-4 py-1.5 text-neutral-600 hover:text-neutral-950 font-medium transition-colors">Longgar / Layering</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Right: Soft Breakdown Card + Pill CTA -->
-                <div class="lg:col-span-6 space-y-5">
-                    <div class="rounded-2xl border border-[#EAE1D5] bg-[#FAF8F5]/60 divide-y divide-[#EAE1D5]/80 overflow-hidden">
-                        <div class="p-4 sm:p-4.5 flex items-start justify-between gap-4">
-                            <span class="text-xs uppercase tracking-wider text-neutral-500 shrink-0">Jatuh Baju</span>
-                            <div class="text-right">
-                                <p class="text-sm font-semibold text-neutral-950" id="fit-insight-hemline">Midi Santun</p>
-                                <p class="text-xs text-neutral-500 mt-0.5" id="fit-result-desc">Panjang midi ideal di pertengahan betis.</p>
+                <div class="text-[11px] text-neutral-500 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span>Ukur dari bahu tertinggi lurus ke bawah.</span>
+                    <span class="text-[#8A4F35] font-medium" id="fit-chest-tip">All Size muat LD s/d 116 cm</span>
+                </div>
+            </div>
+
+            <!-- Right: Real Studio Model Arch + Clean Hairline Insights -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-[210px_1fr] gap-8 items-center">
+                <!-- Real Studio Model Proportion Mirror -->
+                <div class="relative h-[320px] sm:h-[360px] bg-gradient-to-b from-[#EFE6D9] to-[#F7F3EC] flex items-end justify-center pt-6 overflow-hidden select-none">
+                    <span id="fit-avatar-silhouette-badge" class="absolute top-3 left-3 z-20 whitespace-nowrap bg-white/95 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#8A4F35]">
+                        Proportional Chic
+                    </span>
+
+                    <div class="absolute inset-y-0 left-3 z-10 pointer-events-none text-[9px] font-mono text-neutral-500/80">
+                        <span class="absolute left-0 border-t border-neutral-400/50 pl-1" style="top: 60%;">Lutut</span>
+                        <span class="absolute left-0 border-t border-neutral-400/50 pl-1" style="top: 72%;">Betis</span>
+                        <span class="absolute left-0 border-t border-neutral-400/50 pl-1" style="top: 84%;">Mata kaki</span>
+                    </div>
+
+                    <img
+                        src="/images/models/model-a-2-front.png"
+                        alt="Model referensi proporsi panjang outer MOZÉRA"
+                        loading="lazy"
+                        class="relative z-10 h-[92%] w-auto object-contain object-bottom pointer-events-none"
+                    >
+
+                    <div id="fit-hemline-bar" class="absolute inset-x-0 z-20 border-t-2 border-dashed border-[#BA805E] transition-all duration-300 flex items-center justify-end pr-2.5" style="top: 71%;">
+                        <span id="fit-hemline-tag" class="-mt-5 bg-[#BA805E] text-white font-mono text-[10px] font-bold px-2 py-0.5 tabular-nums">
+                            110 cm
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Clean Hairline Breakdown -->
+                <div class="space-y-6">
+                    <div class="divide-y divide-[#E6DDD0] border-y border-[#E6DDD0]">
+                        <div class="py-3.5 space-y-0.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Jatuh Baju</span>
+                                <span class="text-xs font-semibold text-neutral-950" id="fit-insight-hemline">Midi Santun</span>
                             </div>
+                            <p class="text-[11px] text-neutral-600 font-light leading-relaxed" id="fit-result-desc">Panjang midi ideal di pertengahan betis.</p>
                         </div>
-                        <div class="p-4 sm:p-4.5 flex items-start justify-between gap-4">
-                            <span class="text-xs uppercase tracking-wider text-neutral-500 shrink-0">Padanan Hijab</span>
-                            <div class="text-right">
-                                <p class="text-sm font-semibold text-neutral-950" id="fit-insight-hijab">Voal 120x120</p>
-                                <p class="text-xs text-neutral-500 mt-0.5">Menutup dada proporsional &amp; rapi.</p>
+                        <div class="py-3.5 space-y-0.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Padanan Hijab</span>
+                                <span class="text-xs font-semibold text-neutral-950" id="fit-insight-hijab">Voal 120x120</span>
                             </div>
+                            <p class="text-[11px] text-neutral-600 font-light">Menutup dada proporsional &amp; rapi.</p>
                         </div>
-                        <div class="p-4 sm:p-4.5 flex items-start justify-between gap-4">
-                            <span class="text-xs uppercase tracking-wider text-neutral-500 shrink-0">Alas Kaki</span>
-                            <div class="text-right">
-                                <p class="text-sm font-semibold text-neutral-950" id="fit-insight-shoes">Mules / Kitten Heels</p>
-                                <p class="text-xs text-neutral-500 mt-0.5" id="fit-shoes-desc">Proporsi jatuh semakin seimbang.</p>
+                        <div class="py-3.5 space-y-0.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] uppercase tracking-[0.18em] text-neutral-500">Alas Kaki</span>
+                                <span class="text-xs font-semibold text-neutral-950" id="fit-insight-shoes">Mules / Kitten Heels</span>
                             </div>
+                            <p class="text-[11px] text-neutral-600 font-light" id="fit-shoes-desc">Proporsi jatuh semakin seimbang.</p>
                         </div>
                     </div>
 
-                    <!-- Hidden elements kept for JS compatibility -->
-                    <span id="fit-avatar-silhouette-badge" class="hidden"></span>
                     <span id="fit-hemline-label" class="hidden"></span>
-                    <div id="fit-hemline-bar" class="hidden"></div>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <p class="text-xs text-neutral-500" id="fit-hemline-summary">Semua outer MOZÉRA wudhu-friendly &amp; tidak menyapu lantai.</p>
+                    <div class="space-y-3">
+                        <p class="text-[11px] text-neutral-500 font-light" id="fit-hemline-summary">Semua outer MOZÉRA wudhu-friendly &amp; tidak menyapu lantai.</p>
                         <a
                             id="fit-cta-btn"
                             href="{{ route('shop.catalog', ['category' => 'outerwear']) }}"
-                            class="min-h-[44px] px-6 py-2.5 rounded-full bg-neutral-950 hover:bg-[#BA805E] text-white text-xs font-semibold uppercase tracking-[0.14em] transition-all duration-300 shadow-sm hover:shadow-md inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                            class="w-full min-h-[44px] px-6 py-3.5 bg-neutral-950 hover:bg-[#BA805E] text-white text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
                         >
                             <span id="fit-cta-text">Lihat Outer (158 cm)</span>
                             <span>&rarr;</span>
@@ -725,37 +630,146 @@
         </div>
     </section>
 
-    <!-- SECTION H: SOFT EDITORIAL BRAND NOTE (#everydaymozera) -->
-    <section class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="bg-gradient-to-r from-[#F7F3ED] via-[#FAF8F5] to-[#F5EFE6] rounded-3xl border border-[#EAE1D5] p-7 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-            <div class="space-y-1.5 max-w-xl">
-                <span class="text-[11px] uppercase tracking-[0.22em] text-[#BA805E] font-semibold">#everydaymozera</span>
-                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-neutral-950">Nyaman Dipakai, Santun Dipandang.</h2>
+    <!-- 8. QUIET LUXURY SERVICE & FAQ (Open Editorial Split) -->
+    <section aria-label="Informasi Belanja" class="border-t border-[#EAE1D5] bg-[#F6F1E9]/60">
+        <div class="mx-auto max-w-[1280px] px-4 sm:px-8 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+            <div class="lg:col-span-4 space-y-3">
+                <span class="text-[10px] uppercase tracking-[0.28em] font-semibold text-[#BA805E]">Layanan Pelanggan</span>
+                <h2 class="font-serif text-3xl font-medium text-neutral-950 leading-tight">
+                    Informasi Belanja &amp; Pengiriman
+                </h2>
                 <p class="text-xs sm:text-sm text-neutral-600 font-light leading-relaxed">
-                    Bagikan gaya harianmu bersama MOZÉRA di Instagram dan TikTok dengan menandai <strong class="font-medium text-neutral-900">@mozera.id</strong>.
+                    Butuh mengecek resi atau menukar ukuran? Semua bisa dilakukan langsung tanpa menunggu antrean.
                 </p>
+                <div class="pt-3 flex flex-wrap gap-4 text-xs font-medium text-neutral-900">
+                    <a href="{{ route('shop.tracking') }}" class="underline underline-offset-4 hover:text-[#BA805E]">Lacak Pesanan</a>
+                    <a href="{{ route('shop.returns') }}" class="underline underline-offset-4 hover:text-[#BA805E]">Ajukan Retur</a>
+                    <a href="{{ route('shop.help') }}" class="underline underline-offset-4 hover:text-[#BA805E]">Pusat Bantuan</a>
+                </div>
             </div>
-            <a href="{{ route('shop.catalog') }}" class="min-h-[44px] shrink-0 inline-flex items-center justify-center px-7 py-3 rounded-full bg-neutral-950 hover:bg-[#BA805E] text-white text-xs font-semibold uppercase tracking-[0.14em] transition-all duration-300 shadow-sm hover:shadow-md">
-                Belanja Semua Koleksi
-            </a>
+
+            <div class="lg:col-span-8 divide-y divide-[#DFD5C7] border-y border-[#DFD5C7] text-xs sm:text-sm">
+                <details class="group py-4">
+                    <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-neutral-900">
+                        <span>Bagaimana perbedaan produk Ready Stock dan Pre-Order?</span>
+                        <span class="text-neutral-400 group-open:rotate-180 transition-transform">&darr;</span>
+                    </summary>
+                    <p class="mt-2.5 text-xs text-neutral-600 font-light leading-relaxed">Produk <strong>Ready Stock</strong> langsung diproses dan dikirim di hari kerja yang sama atau berikutnya. Produk <strong>Pre-Order</strong> dijahit sesuai estimasi hari kerja yang tertera di halaman produk.</p>
+                </details>
+                <details class="group py-4">
+                    <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-neutral-900">
+                        <span>Apakah bisa tukar ukuran jika kurang pas?</span>
+                        <span class="text-neutral-400 group-open:rotate-180 transition-transform">&darr;</span>
+                    </summary>
+                    <p class="mt-2.5 text-xs text-neutral-600 font-light leading-relaxed">Bisa. Anda dapat mengajukan penukaran melalui halaman <a href="{{ route('shop.returns') }}" class="underline text-[#8A4F35]">Ajukan Retur</a> setelah pesanan berstatus terkirim, selama label produk masih terpasang rapi.</p>
+                </details>
+                <details class="group py-4">
+                    <summary class="flex cursor-pointer list-none items-center justify-between font-medium text-neutral-900">
+                        <span>Metode pembayaran apa saja yang didukung?</span>
+                        <span class="text-neutral-400 group-open:rotate-180 transition-transform">&darr;</span>
+                    </summary>
+                    <p class="mt-2.5 text-xs text-neutral-600 font-light leading-relaxed">Pembayaran diproses otomatis dan terenkripsi melalui QRIS, Virtual Account (BCA, Mandiri, BNI, BRI), serta Kartu Kredit/Debit.</p>
+                </details>
+            </div>
         </div>
     </section>
+
 </div>
+@endsection
 
 @push('scripts')
 <script>
 (function() {
-    // Dynamic Fit Intelligence Data by Height Range
+    // 1. HERO CAMPAIGN CAROUSEL
+    const heroSlides = document.querySelectorAll('[data-hero-slide]');
+    const heroDots = document.querySelectorAll('[data-hero-dot]');
+    const heroNum = document.getElementById('hero-current-num');
+    const heroEl = document.getElementById('campaign-hero');
+    let heroIdx = 0;
+    let heroTimer = null;
+
+    window.goToHeroSlide = function(idx) {
+        if (!heroSlides.length) return;
+        heroIdx = (idx + heroSlides.length) % heroSlides.length;
+        heroSlides.forEach((el, i) => {
+            const active = i === heroIdx;
+            el.classList.toggle('is-active', active);
+            el.classList.toggle('opacity-100', active);
+            el.classList.toggle('z-10', active);
+            el.classList.toggle('pointer-events-auto', active);
+            el.classList.toggle('opacity-0', !active);
+            el.classList.toggle('z-0', !active);
+            el.classList.toggle('pointer-events-none', !active);
+            el.setAttribute('aria-hidden', active ? 'false' : 'true');
+        });
+        heroDots.forEach((dot, i) => {
+            dot.className = 'hero-dot h-[2px] transition-all duration-300 cursor-pointer ' +
+                (i === heroIdx ? 'w-10 bg-white' : 'w-5 bg-white/35 hover:bg-white/70');
+        });
+        if (heroNum) heroNum.textContent = String(heroIdx + 1).padStart(2, '0');
+    };
+
+    window.stepHeroSlide = function(delta) {
+        window.goToHeroSlide(heroIdx + delta);
+        resetHeroAutoplay();
+    };
+
+    function resetHeroAutoplay() {
+        if (heroTimer) clearInterval(heroTimer);
+        if (heroSlides.length > 1) {
+            heroTimer = setInterval(() => window.goToHeroSlide(heroIdx + 1), 6500);
+        }
+    }
+
+    if (heroEl && heroSlides.length > 1) {
+        resetHeroAutoplay();
+        heroEl.addEventListener('mouseenter', () => heroTimer && clearInterval(heroTimer));
+        heroEl.addEventListener('mouseleave', resetHeroAutoplay);
+        let touchStartX = 0;
+        heroEl.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+        heroEl.addEventListener('touchend', e => {
+            const diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 45) window.stepHeroSlide(diff < 0 ? 1 : -1);
+        }, { passive: true });
+    }
+
+    // 2. NEW ARRIVALS EDITORIAL SPREAD SWITCHER
+    window.selectNewArrival = function(idx) {
+        const tabs = document.querySelectorAll('[data-na-tab]');
+        const tab = tabs[idx];
+        if (!tab) return;
+        tabs.forEach((t, i) => {
+            const active = i === idx;
+            t.className = 'na-tab w-full py-4 flex items-center justify-between gap-4 text-left transition-all cursor-pointer group ' +
+                (active ? 'text-neutral-950' : 'text-neutral-400 hover:text-neutral-800');
+            const num = t.querySelector('span');
+            if (num) num.className = 'font-mono text-[11px] ' + (active ? 'text-[#BA805E]' : 'text-neutral-400');
+        });
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('na-title', tab.dataset.name);
+        setTxt('na-desc', tab.dataset.desc);
+        setTxt('na-price', tab.dataset.price);
+        setTxt('na-meta', tab.dataset.meta);
+        const img = document.getElementById('na-img');
+        if (img) { img.src = tab.dataset.img; img.alt = tab.dataset.name; }
+        const cta = document.getElementById('na-cta');
+        if (cta) cta.href = tab.dataset.url;
+        const link = document.getElementById('na-img-link');
+        if (link) link.href = tab.dataset.url;
+        const po = document.getElementById('na-po-badge');
+        if (po) po.classList.toggle('hidden', tab.dataset.po !== '1');
+    };
+
+    // 3. PANDUAN UKURAN
     function getFitProfile(height) {
         height = parseInt(height);
         if (height <= 154) {
             return {
                 length: 105,
-                hemlinePercent: 76, // Lower calf/maxi proportion on avatar
+                hemlinePercent: 79,
                 silhouette: 'Petite Modest',
-                hemlineLabel: 'Jatuh 15 cm di Atas Mata Kaki (Maxi Santun, Anggun & Bebas Tersangkut)',
                 insightHemline: 'Maxi Semampai',
-                desc: 'Jatuh pas 15 cm di atas mata kaki, memberi siluet semampai tanpa perlu dipotong.',
+                desc: 'Jatuh pas di atas mata kaki, memberi siluet semampai tanpa perlu dipotong.',
                 hijab: 'Voal 120x120 Segitiga',
                 shoes: 'Flats / Heels 3–5 cm',
                 shoesDesc: 'Beri siluet kaki lebih jenjang dan anggun saat melangkah.',
@@ -764,9 +778,8 @@
         } else if (height <= 160) {
             return {
                 length: 110,
-                hemlinePercent: 67, // Mid-calf
+                hemlinePercent: 71,
                 silhouette: 'Proportional Chic',
-                hemlineLabel: 'Jatuh di Pertengahan Betis (Midi Ideal, Langkah Leluasa & Wudhu-Friendly)',
                 insightHemline: 'Midi Santun',
                 desc: 'Panjang midi ideal di pertengahan betis, sangat leluasa saat berjalan aktif.',
                 hijab: 'Voal 120x120 Dada',
@@ -777,9 +790,8 @@
         } else if (height <= 165) {
             return {
                 length: 115,
-                hemlinePercent: 58, // Below knee
+                hemlinePercent: 65,
                 silhouette: 'Semampai Couture',
-                hemlineLabel: 'Jatuh 10 cm di Bawah Lutut (Siluet Jenjang & Layering Modern)',
                 insightHemline: 'Midi Semampai',
                 desc: 'Jatuh proporsional 10 cm di bawah lutut, siluet semampai dan rapi berwibawa.',
                 hijab: 'Voal Drape Menutup',
@@ -790,11 +802,10 @@
         } else {
             return {
                 length: 120,
-                hemlinePercent: 50, // Knee / Just below
+                hemlinePercent: 60,
                 silhouette: 'Tall Effortless',
-                hemlineLabel: 'Jatuh Tepat di Bawah Lutut (Casual Layering Chic, Sangat Ringan)',
                 insightHemline: 'Knee Midi Chic',
-                desc: 'Tampilan layering elegan, jatuh tepat di bawah lutut, cocok dipadu celana kulot.',
+                desc: 'Tampilan layering elegan tepat di sekitar lutut, cocok dipadu celana kulot.',
                 hijab: 'Voal Square Santun',
                 shoes: 'Mules / Sneakers Minimalis',
                 shoesDesc: 'Sangat santai dan nyaman untuk mobilitas tinggi.',
@@ -803,16 +814,37 @@
         }
     }
 
+    let currentFitStyle = 'regular';
+    let currentFitHeight = 158;
+
+    window.setFitStyle = function(style, btn) {
+        currentFitStyle = style;
+        document.querySelectorAll('.fit-style-btn').forEach(b => {
+            b.className = 'fit-style-btn px-4 py-1.5 text-neutral-600 hover:text-neutral-950 font-medium transition-colors';
+        });
+        if (btn) {
+            btn.className = 'fit-style-btn px-4 py-1.5 bg-neutral-950 text-white font-semibold transition-colors';
+        }
+        const tip = document.getElementById('fit-chest-tip');
+        if (tip) {
+            tip.textContent = style === 'relaxed'
+                ? 'Pilih siluet Kimono / Oversized (LD 116–124 cm)'
+                : 'All Size muat LD s/d 116 cm';
+        }
+        window.onFitSliderChange(currentFitHeight);
+    };
+
     window.onFitSliderChange = function(heightVal) {
+        currentFitHeight = parseInt(heightVal);
         const profile = getFitProfile(heightVal);
-        
-        // Update number readout
+        const recLength = currentFitStyle === 'relaxed' ? profile.length + 5 : profile.length;
+        const hemlinePct = Math.min(84, profile.hemlinePercent + (currentFitStyle === 'relaxed' ? 4 : 0));
+
         const numEl = document.getElementById('fit-height-number');
         if (numEl) numEl.textContent = heightVal;
 
-        // Update recommendation values
         const lenEl = document.getElementById('fit-result-length');
-        if (lenEl) lenEl.textContent = profile.length + ' cm';
+        if (lenEl) lenEl.textContent = recLength + ' cm';
 
         const descEl = document.getElementById('fit-result-desc');
         if (descEl) descEl.textContent = profile.desc;
@@ -820,8 +852,8 @@
         const badgeEl = document.getElementById('fit-avatar-silhouette-badge');
         if (badgeEl) badgeEl.textContent = profile.silhouette;
 
-        const hemlineLabelEl = document.getElementById('fit-hemline-label');
-        if (hemlineLabelEl) hemlineLabelEl.textContent = profile.hemlineLabel;
+        const hemlineTag = document.getElementById('fit-hemline-tag');
+        if (hemlineTag) hemlineTag.textContent = recLength + ' cm';
 
         const insightHemline = document.getElementById('fit-insight-hemline');
         if (insightHemline) insightHemline.textContent = profile.insightHemline;
@@ -835,51 +867,42 @@
         const shoesDesc = document.getElementById('fit-shoes-desc');
         if (shoesDesc) shoesDesc.textContent = profile.shoesDesc;
 
-        // Animate the visual Hemline Bar on the avatar (Fluid Percent)
         const hemlineBar = document.getElementById('fit-hemline-bar');
         if (hemlineBar) {
-            hemlineBar.style.top = profile.hemlinePercent + '%';
+            hemlineBar.style.top = hemlinePct + '%';
         }
 
-        // Update CTA text
         const ctaText = document.getElementById('fit-cta-text');
         if (ctaText) ctaText.textContent = `Lihat Outer (${heightVal} cm)`;
 
-        // Highlight active preset chip
         const buttons = document.querySelectorAll('#fit-buttons .fit-btn');
         buttons.forEach((b, idx) => {
             if (idx === profile.presetIdx) {
-                b.className = 'fit-btn px-3.5 py-1.5 rounded-full border border-neutral-900 bg-neutral-900 text-white font-medium transition-all whitespace-nowrap cursor-pointer';
+                b.className = 'fit-btn px-4 py-2 border border-neutral-950 bg-neutral-950 text-white font-medium transition-all whitespace-nowrap cursor-pointer';
             } else {
-                b.className = 'fit-btn px-3.5 py-1.5 rounded-full border border-[#E5DCCF] bg-white hover:border-neutral-900 font-medium transition-all text-neutral-700 whitespace-nowrap cursor-pointer';
+                b.className = 'fit-btn px-4 py-2 border border-[#DFD2C0] bg-transparent hover:border-neutral-900 font-medium transition-all text-neutral-700 whitespace-nowrap cursor-pointer';
             }
         });
     };
 
     window.setFitSlider = function(heightVal) {
         const slider = document.getElementById('fit-range-slider');
-        if (slider) {
-            slider.value = heightVal;
-        }
+        if (slider) slider.value = heightVal;
         window.onFitSliderChange(heightVal);
     };
 
-    // Backward-compatible fallback for existing calls
-    window.setFitHeight = function(btn, length, desc) {
+    window.setFitHeight = function(btn, length) {
         let heightApprox = 158;
         if (length <= 105) heightApprox = 152;
         else if (length <= 110) heightApprox = 158;
         else if (length <= 115) heightApprox = 163;
         else heightApprox = 168;
-
         window.setFitSlider(heightApprox);
     };
 
-    // Initialize on page load
     document.addEventListener('DOMContentLoaded', function() {
         window.onFitSliderChange(158);
     });
 })();
 </script>
 @endpush
-@endsection

@@ -26,7 +26,7 @@ class AdminAuthTest extends TestCase
     {
         $response = $this->get('/admin/login');
         $response->assertStatus(200);
-        $response->assertSee('Platform Terpadu');
+        $response->assertSee('Kelola pesanan');
         $response->assertSee('email');
     }
 
@@ -48,18 +48,18 @@ class AdminAuthTest extends TestCase
 
         $dashResponse = $this->actingAs($owner)->get('/admin');
         $dashResponse->assertStatus(200);
-        $dashResponse->assertSee('Command Center');
+        $dashResponse->assertSee('Ringkasan toko');
     }
 
 
     public function test_role_based_smart_redirects(): void
     {
-        $warehouse = User::where('role', 'warehouse_staff')->first();
+        $warehouse = User::factory()->create(['role' => 'warehouse_staff']);
         $store = User::where('role', 'store_admin')->first();
         $crm = User::where('role', 'crm_marketer')->first();
 
-        $this->actingAs($warehouse)->get('/admin')->assertRedirect(route('admin.wms.inventory'));
-        $this->actingAs($store)->get('/admin')->assertRedirect(route('admin.store.products.index'));
+        $this->actingAs($warehouse)->get('/admin')->assertForbidden();
+        $this->actingAs($store)->get('/admin')->assertRedirect(route('admin.store.orders.index'));
         $this->actingAs($crm)->get('/admin')->assertRedirect(route('admin.crm.customers.index'));
     }
 
@@ -74,12 +74,6 @@ class AdminAuthTest extends TestCase
             route('admin.store.returns.index'),
             route('admin.store.vouchers.index'),
             route('admin.store.drops.index'),
-            route('admin.wms.inventory'),
-            route('admin.wms.inbound.index'),
-            route('admin.wms.picking.index'),
-            route('admin.wms.stocktake.index'),
-            route('admin.wms.import.index'),
-            route('admin.wms.reorder'),
             route('admin.crm.customers.index'),
             route('admin.crm.segments'),
             route('admin.crm.flows'),
@@ -96,7 +90,7 @@ class AdminAuthTest extends TestCase
 
     public function test_route_level_rbac_enforcement(): void
     {
-        $warehouse = User::where('role', 'warehouse_staff')->first();
+        $warehouse = User::factory()->create(['role' => 'warehouse_staff']);
         $store = User::where('role', 'store_admin')->first();
         $crm = User::where('role', 'crm_marketer')->first();
 
@@ -104,16 +98,14 @@ class AdminAuthTest extends TestCase
         $this->actingAs($warehouse)->get(route('admin.crm.customers.index'))->assertStatus(403);
         $this->actingAs($warehouse)->get(route('admin.store.vouchers.index'))->assertStatus(403);
 
-        // Store admin cannot access WMS or CRM
-        $this->actingAs($store)->get(route('admin.wms.inventory'))->assertStatus(403);
+        // Store admin cannot access CRM
         $this->actingAs($store)->get(route('admin.crm.customers.index'))->assertStatus(403);
 
-        // CRM marketer cannot access WMS or Store
-        $this->actingAs($crm)->get(route('admin.wms.inventory'))->assertStatus(403);
+        // CRM marketer cannot access Store
         $this->actingAs($crm)->get(route('admin.store.products.create'))->assertStatus(403);
 
         // Authorized accesses succeed
-        $this->actingAs($warehouse)->get(route('admin.wms.inventory'))->assertStatus(200);
+        $this->actingAs(User::where('role', 'owner')->firstOrFail())->get('/admin/wms/inventory')->assertNotFound();
         $this->actingAs($store)->get(route('admin.store.products.index'))->assertStatus(200);
         $this->actingAs($crm)->get(route('admin.crm.customers.index'))->assertStatus(200);
     }

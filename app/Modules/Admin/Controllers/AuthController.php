@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    private const STAFF_ROLES = ['owner', 'store_admin', 'crm_marketer'];
+
     public function showLogin()
     {
         if (Auth::check()) {
@@ -18,7 +20,7 @@ class AuthController extends Controller
         }
 
         $demoUsers = (app()->environment('local') && config('app.demo_login', false))
-            ? User::where('is_active', true)->get()
+            ? User::where('is_active', true)->whereIn('role', self::STAFF_ROLES)->get()
             : collect();
 
         return view('admin.auth.login', compact('demoUsers'));
@@ -41,6 +43,7 @@ class AuthController extends Controller
         }
 
         $credentials['is_active'] = true;
+        $credentials['role'] = self::STAFF_ROLES;
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::clear($throttleKey);
@@ -59,8 +62,9 @@ class AuthController extends Controller
             abort(404);
         }
 
-        $user = User::where('is_active', true)->findOrFail($userId);
+        $user = User::where('is_active', true)->whereIn('role', self::STAFF_ROLES)->findOrFail($userId);
         Auth::login($user);
+        $request->session()->regenerate();
         return redirect()->route('admin.dashboard')->with('success', "Login sebagai {$user->name} ({$user->role})");
     }
 

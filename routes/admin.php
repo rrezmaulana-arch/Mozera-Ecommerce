@@ -1,9 +1,14 @@
 <?php
 
 use App\Modules\Admin\Controllers\AdminDropController;
+use App\Modules\Admin\Controllers\AdminFinanceController;
+use App\Modules\Admin\Controllers\AdminHeroSlideController;
+use App\Modules\Admin\Controllers\AdminHomeLookController;
 use App\Modules\Admin\Controllers\AdminOrderController;
 use App\Modules\Admin\Controllers\AdminProductController;
 use App\Modules\Admin\Controllers\AdminReturnController;
+use App\Modules\Admin\Controllers\AdminReviewController;
+use App\Modules\Admin\Controllers\AdminSeriesController;
 use App\Modules\Admin\Controllers\AdminVoucherController;
 use App\Modules\Admin\Controllers\AuthController;
 use App\Modules\Admin\Controllers\CrmAffiliateController;
@@ -13,12 +18,6 @@ use App\Modules\Admin\Controllers\CrmFlowController;
 use App\Modules\Admin\Controllers\CrmLoyaltyController;
 use App\Modules\Admin\Controllers\CrmSegmentController;
 use App\Modules\Admin\Controllers\DashboardController;
-use App\Modules\Admin\Controllers\WmsInboundController;
-use App\Modules\Admin\Controllers\WmsInventoryController;
-use App\Modules\Admin\Controllers\WmsMarketplaceImportController;
-use App\Modules\Admin\Controllers\WmsPickingController;
-use App\Modules\Admin\Controllers\WmsReorderController;
-use App\Modules\Admin\Controllers\WmsStocktakeController;
 use Illuminate\Support\Facades\Route;
 
 // Authentication with rate limiting to prevent brute force
@@ -35,7 +34,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // Protected Admin Portal
 Route::middleware('auth')->group(function () {
     // Command Center / Daily Decision Dashboard (Owner only)
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])->middleware('role:store_admin,crm_marketer')->name('dashboard');
+    Route::get('/finance', [AdminFinanceController::class, 'index'])->middleware('role:owner')->name('finance.index');
     Route::post('/actions/{id}/resolve', [DashboardController::class, 'resolveActionItem'])->middleware('role:owner')->name('actions.resolve');
     Route::post('/actions/{id}/dismiss', [DashboardController::class, 'dismissActionItem'])->middleware('role:owner')->name('actions.dismiss');
 
@@ -49,8 +49,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/products/{id}/edit', [AdminProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{id}', [AdminProductController::class, 'update'])->name('products.update');
 
+        Route::patch('/products/{id}/stock', [AdminProductController::class, 'updateStock'])->name('products.stock');
+
         // Orders
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/export', [AdminOrderController::class, 'export'])->name('orders.export');
         Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.update-status');
 
@@ -62,42 +65,39 @@ Route::middleware('auth')->group(function () {
         // Vouchers
         Route::get('/vouchers', [AdminVoucherController::class, 'index'])->name('vouchers.index');
         Route::post('/vouchers', [AdminVoucherController::class, 'store'])->name('vouchers.store');
+        Route::patch('/vouchers/{id}/toggle', [AdminVoucherController::class, 'toggle'])->name('vouchers.toggle');
 
         // Drops & Waitlists
         Route::get('/drops', [AdminDropController::class, 'index'])->name('drops.index');
         Route::post('/drops', [AdminDropController::class, 'store'])->name('drops.store');
-    });
+        Route::patch('/drops/{id}/toggle', [AdminDropController::class, 'toggle'])->name('drops.toggle');
+        Route::post('/drops/waitlists/{id}/notify', [AdminDropController::class, 'markNotified'])->name('drops.waitlists.notify');
 
-    // WMS & Warehouse Operations (owner, warehouse_staff)
-    Route::prefix('wms')->name('wms.')->middleware('role:warehouse_staff')->group(function () {
-        // Live inventory balances and immutable movements ledger
-        Route::get('/inventory', [WmsInventoryController::class, 'index'])->name('inventory');
-        Route::post('/inventory/adjust', [WmsInventoryController::class, 'adjust'])->name('inventory.adjust');
+        // Konten toko: Hero Slides, Try The Look (beranda) & Koleksi/banner
+        Route::get('/slides', [AdminHeroSlideController::class, 'index'])->name('slides.index');
+        Route::get('/slides/create', [AdminHeroSlideController::class, 'create'])->name('slides.create');
+        Route::post('/slides', [AdminHeroSlideController::class, 'store'])->name('slides.store');
+        Route::get('/slides/{id}/edit', [AdminHeroSlideController::class, 'edit'])->name('slides.edit');
+        Route::put('/slides/{id}', [AdminHeroSlideController::class, 'update'])->name('slides.update');
+        Route::patch('/slides/{id}/toggle', [AdminHeroSlideController::class, 'toggle'])->name('slides.toggle');
+        Route::delete('/slides/{id}', [AdminHeroSlideController::class, 'destroy'])->name('slides.destroy');
 
-        // Inbound & Goods receipt
-        Route::get('/inbound', [WmsInboundController::class, 'index'])->name('inbound.index');
-        Route::post('/inbound', [WmsInboundController::class, 'store'])->name('inbound.store');
+        Route::get('/looks', [AdminHomeLookController::class, 'index'])->name('looks.index');
+        Route::get('/looks/create', [AdminHomeLookController::class, 'create'])->name('looks.create');
+        Route::post('/looks', [AdminHomeLookController::class, 'store'])->name('looks.store');
+        Route::get('/looks/{id}/edit', [AdminHomeLookController::class, 'edit'])->name('looks.edit');
+        Route::put('/looks/{id}', [AdminHomeLookController::class, 'update'])->name('looks.update');
+        Route::patch('/looks/{id}/toggle', [AdminHomeLookController::class, 'toggle'])->name('looks.toggle');
+        Route::delete('/looks/{id}', [AdminHomeLookController::class, 'destroy'])->name('looks.destroy');
 
-        // Pick & Pack with Web Barcode Scanner
-        Route::get('/picking', [WmsPickingController::class, 'index'])->name('picking.index');
-        Route::get('/picking/{id}/scan', [WmsPickingController::class, 'scanStation'])->name('picking.scan');
-        Route::post('/picking/{id}/scan', [WmsPickingController::class, 'recordScan'])->name('picking.record-scan');
-        Route::post('/picking/{id}/complete', [WmsPickingController::class, 'completePack'])->name('picking.complete');
+        Route::get('/series', [AdminSeriesController::class, 'index'])->name('series.index');
+        Route::post('/series', [AdminSeriesController::class, 'store'])->name('series.store');
+        Route::get('/series/{id}/edit', [AdminSeriesController::class, 'edit'])->name('series.edit');
+        Route::put('/series/{id}', [AdminSeriesController::class, 'update'])->name('series.update');
 
-        // Stocktake (Stock Opname)
-        Route::get('/stocktake', [WmsStocktakeController::class, 'index'])->name('stocktake.index');
-        Route::post('/stocktake', [WmsStocktakeController::class, 'create'])->name('stocktake.create');
-        Route::get('/stocktake/{id}', [WmsStocktakeController::class, 'show'])->name('stocktake.show');
-        Route::post('/stocktake/{id}/lines', [WmsStocktakeController::class, 'updateLines'])->name('stocktake.update-lines');
-        Route::post('/stocktake/{id}/finalize', [WmsStocktakeController::class, 'finalize'])->name('stocktake.finalize');
-
-        // Marketplace Importer (Shopee / TikTok Shop CSV)
-        Route::get('/import', [WmsMarketplaceImportController::class, 'index'])->name('import.index');
-        Route::post('/import', [WmsMarketplaceImportController::class, 'process'])->name('import.process');
-
-        // Reorder Planner & Dead Stock
-        Route::get('/reorder', [WmsReorderController::class, 'index'])->name('reorder');
-        Route::post('/reorder/po', [WmsReorderController::class, 'createPo'])->name('reorder.po');
+        Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+        Route::patch('/reviews/{id}/toggle', [AdminReviewController::class, 'toggle'])->name('reviews.toggle');
+        Route::delete('/reviews/{id}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');
     });
 
     // CRM & Retention (owner, crm_marketer)
@@ -113,12 +113,11 @@ Route::middleware('auth')->group(function () {
 
         // Email Flows & Owner Approval Queue
         Route::get('/flows', [CrmFlowController::class, 'index'])->name('flows');
-        Route::post('/flows/runs/{id}/approve', [CrmFlowController::class, 'approve'])->name('flows.approve');
-        Route::post('/flows/runs/{id}/reject', [CrmFlowController::class, 'reject'])->name('flows.reject');
+        Route::post('/flows/runs/{id}/approve', [CrmFlowController::class, 'approve'])->middleware('role:owner')->name('flows.approve');
+        Route::post('/flows/runs/{id}/reject', [CrmFlowController::class, 'reject'])->middleware('role:owner')->name('flows.reject');
 
-        // Loyalty Points
+        // Loyalty Points (otomatis dari status pesanan — tanpa input manual)
         Route::get('/loyalty', [CrmLoyaltyController::class, 'index'])->name('loyalty');
-        Route::post('/loyalty/adjust', [CrmLoyaltyController::class, 'adjust'])->name('loyalty.adjust');
 
         // Affiliates & Creator Attribution
         Route::get('/affiliates', [CrmAffiliateController::class, 'index'])->name('affiliates');

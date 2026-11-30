@@ -89,7 +89,7 @@ class StockService
      */
     public function reserveOrderStock(Order $order, ?int $locationId = null): void
     {
-        $targetLocationId = $locationId ?? Location::where('code', 'PUSAT')->value('id') ?? 1;
+        $targetLocationId = $locationId ?? Location::storeStockId();
 
         DB::transaction(function () use ($order, $targetLocationId) {
             foreach ($order->items as $item) {
@@ -137,21 +137,23 @@ class StockService
     /**
      * Releases reservations for an expired or cancelled order.
      */
-    public function releaseOrderStock(Order $order): void
+    public function releaseOrderStock(Order $order, bool $restoreFulfilled = false): void
     {
-        DB::transaction(function () use ($order) {
+        DB::transaction(function () use ($order, $restoreFulfilled) {
+            $statuses = $restoreFulfilled ? ['active', 'fulfilled'] : ['active'];
             $reservations = StockReservation::where('order_id', $order->id)
-                ->where('status', 'active')
+                ->whereIn('status', $statuses)
+                ->lockForUpdate()
                 ->get();
 
             foreach ($reservations as $res) {
-                $res->status = 'released';
-                $res->save();
+                $movement = $res->status === 'fulfilled' ? 'RETURN_IN' : 'RELEASE';
+                $res->update(['status' => 'released']);
 
                 $this->recordMovement(
                     $res->location_id,
                     $res->sku_id,
-                    'RELEASE',
+                    $movement,
                     $res->quantity,
                     'Order',
                     (string) $order->order_number,
@@ -169,6 +171,7 @@ class StockService
         DB::transaction(function () use ($order) {
             $reservations = StockReservation::where('order_id', $order->id)
                 ->where('status', 'active')
+                ->lockForUpdate()
                 ->get();
 
             foreach ($reservations as $res) {

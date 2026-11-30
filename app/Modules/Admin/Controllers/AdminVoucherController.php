@@ -3,6 +3,7 @@
 namespace App\Modules\Admin\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Shared\Audit\AuditLogger;
 use App\Modules\Store\Models\Voucher;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,7 @@ class AdminVoucherController extends Controller
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
         ]);
 
-        Voucher::create([
+        $voucher = Voucher::create([
             'code' => strtoupper(trim($request->code)),
             'name' => $request->name,
             'discount_type' => $request->discount_type,
@@ -43,7 +44,24 @@ class AdminVoucherController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->route('admin.store.vouchers.index')->with('success', "Voucher {$request->code} berhasil dibuat.");
+        AuditLogger::log('voucher.create', 'Voucher', $voucher->id, null, [
+            'code' => $voucher->code,
+            'discount_type' => $voucher->discount_type,
+            'discount_amount' => $voucher->discount_amount,
+        ], auth()->id());
+
+        return redirect()->route('admin.store.vouchers.index')->with('success', "Voucher {$voucher->code} berhasil dibuat.");
+    }
+
+    public function toggle(int $id)
+    {
+        $voucher = Voucher::findOrFail($id);
+        $old = $voucher->is_active;
+        $voucher->update(['is_active' => ! $old]);
+
+        AuditLogger::log('voucher.toggle', 'Voucher', $voucher->id, ['is_active' => $old], ['is_active' => $voucher->is_active], auth()->id());
+
+        return back()->with('success', "Voucher {$voucher->code} " . ($voucher->is_active ? 'diaktifkan' : 'dinonaktifkan') . '.');
     }
 }
 

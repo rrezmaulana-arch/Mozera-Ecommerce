@@ -138,6 +138,20 @@ class Phase3PublicCartTrackingReturnTest extends TestCase
         $this->assertStringContainsString('tidak terdaftar', session('error'));
     }
 
+    public function test_return_lookup_only_displays_items_after_verification(): void
+    {
+        $order = Order::where('status', 'delivered')->with('items')->firstOrFail();
+        $itemName = $order->items->first()->product_name;
+        $returnUrl = route('shop.returns', ['order_number' => $order->order_number]);
+
+        $this->get($returnUrl)->assertOk()->assertDontSee($itemName);
+        $this->post(route('shop.returns.lookup'), [
+            'order_number' => $order->order_number,
+            'customer_email' => $order->customer_email,
+        ])->assertRedirect($returnUrl);
+        $this->get($returnUrl)->assertOk()->assertSee($itemName);
+    }
+
     public function test_return_quantity_and_duplicate_active_protection(): void
     {
         $channel = Channel::firstOrFail();

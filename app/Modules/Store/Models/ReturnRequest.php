@@ -10,6 +10,34 @@ use Illuminate\Support\Str;
 
 class ReturnRequest extends Model
 {
+    public const ACTIVE_STATUSES = ['submitted', 'approved', 'received', 'received_quarantine', 'inspected_passed'];
+
+    public const STATUS_LABELS = [
+        'submitted' => 'Diajukan',
+        'approved' => 'Disetujui',
+        'received' => 'Barang diterima',
+        'received_quarantine' => 'Barang diterima',
+        'inspected_passed' => 'Lolos pemeriksaan',
+        'inspected_rejected' => 'Ditolak',
+        'completed' => 'Selesai',
+    ];
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    public function nextStatuses(): array
+    {
+        return match ($this->status) {
+            'submitted' => ['approved', 'inspected_rejected'],
+            'approved' => ['received_quarantine', 'inspected_rejected'],
+            'received', 'received_quarantine' => ['inspected_passed', 'inspected_rejected'],
+            'inspected_passed' => ['completed'],
+            default => [],
+        };
+    }
+
     protected $fillable = [
         'ulid',
         'order_id',

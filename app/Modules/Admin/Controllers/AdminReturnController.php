@@ -3,12 +3,12 @@
 namespace App\Modules\Admin\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Core\Models\Order;
-use App\Modules\Store\Models\ReturnItem;
 use App\Modules\Store\Models\ReturnRequest;
 use App\Modules\Wms\Models\Location;
 use App\Modules\Wms\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminReturnController extends Controller
 {
@@ -21,51 +21,51 @@ class AdminReturnController extends Controller
     public function show(int $id)
     {
         $return = ReturnRequest::with(['order.items', 'customer', 'items.sku'])->findOrFail($id);
-        $locations = Location::where('is_active', true)->get();
 
-        return view('admin.store.returns.show', compact('return', 'locations'));
+        return view('admin.store.returns.show', compact('return'));
     }
 
-    public function updateStatus(Request $request, int $id)
+    public function updateStatus(Request $request, int $id, StockService $stockService)
     {
-        $request->validate([
-            'status' => 'required|in:submitted,approved,received_quarantine,inspected_passed,inspected_rejected,completed',
-            'admin_notes' => 'nullable|string',
+        $data = $request->validate([
+            'status' => ['required', Rule::in(array_keys(ReturnRequest::STATUS_LABELS))],
+            'admin_notes' => 'nullable|string|max:1000',
             'restock' => 'nullable|boolean',
-            'location_id' => 'nullable|exists:locations,id',
         ]);
 
-        $return = ReturnRequest::with('items')->findOrFail($id);
-        $return->status = $request->status;
-        $return->admin_notes = $request->admin_notes;
+        return DB::transaction(function () use ($id, $data, $stockService) {
+            $return = ReturnRequest::with(['items', 'order'])->lockForUpdate()->findOrFail($id);
+            $status = $data['status'];
+            if ($status !== $return->status && ! in_array($status, $return->nextStatuses(), true)) {
+                return back()->with('error', 'Perubahan status retur tersebut tidak diizinkan.');
+            }
 
-        if ($request->status === 'inspected_passed' && $request->boolean('restock')) {
-            $locationId = $request->location_id ?? Location::where('code', 'PUSAT')->value('id') ?? 1;
-            $stockService = app(StockService::class);
+            if ($status === 'received_quarantine') {
+                $return->received_at ??= now();
+            } elseif ($status === 'completed') {
+                $return->completed_at ??= now();
+            }
 
-            foreach ($return->items as $item) {
-                if ($item->disposition !== 'restocked') {
-                    $item->disposition = 'restocked';
-                    $item->save();
-
-                    // Record RETURN_IN in immutable stock ledger
+            if ($status === 'inspected_passed' && ($data['restock'] ?? false)) {
+                foreach ($return->items->where('disposition', '!=', 'restocked') as $item) {
                     $stockService->recordMovement(
-                        $locationId,
+                        Location::storeStockId(),
                         $item->sku_id,
                         'RETURN_IN',
                         $item->quantity,
                         'ReturnRequest',
                         $return->ulid,
-                        "Restock barang retur lolos inspeksi order #{$return->order->order_number}",
-                        auth()->id()
+                        "Stok retur pesanan #{$return->order->order_number}"
                     );
+                    $item->update(['disposition' => 'restocked']);
                 }
             }
-        }
 
-        $return->save();
+            $return->status = $status;
+            $return->admin_notes = $data['admin_notes'] ?? null;
+            $return->save();
 
-        return back()->with('success', "Status pengajuan retur #{$return->ulid} berhasil diperbarui.");
+            return back()->with('success', 'Pengajuan retur diperbarui.');
+        });
     }
 }
-

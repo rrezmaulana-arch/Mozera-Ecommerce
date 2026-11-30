@@ -19,9 +19,7 @@ class DashboardController extends Controller
         // Role-based smart routing for operational staff
         $role = auth()->user()->role ?? 'owner';
         if ($role === 'store_admin') {
-            return redirect()->route('admin.store.products.index');
-        } elseif ($role === 'warehouse_staff') {
-            return redirect()->route('admin.wms.inventory');
+            return redirect()->route('admin.store.orders.index');
         } elseif ($role === 'crm_marketer') {
             return redirect()->route('admin.crm.customers.index');
         }
@@ -30,6 +28,7 @@ class DashboardController extends Controller
         app(ActionItemService::class)->generateDailyDecisions();
 
         $actionItems = ActionItem::where('status', 'pending')
+            ->where(fn ($query) => $query->whereNull('action_url')->orWhere('action_url', 'not like', '/admin/wms/%'))
             ->orderByRaw("CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
             ->latest()
             ->get();
@@ -37,7 +36,7 @@ class DashboardController extends Controller
         $totalGmv = (int) Order::whereIn('status', ['paid', 'picking', 'packed', 'shipped', 'delivered', 'completed'])->sum('grand_total_idr');
         $ordersCount = Order::count();
         $pendingPackCount = Order::whereIn('status', ['paid', 'picking'])->count();
-        $lowStockCount = StockBalance::where('available_qty', '<=', 5)->count();
+        $lowStockCount = StockBalance::forStore()->where('available_qty', '<=', 5)->whereHas('sku', fn ($sku) => $sku->where('is_active', true)->whereHas('product', fn ($product) => $product->where('is_active', true)))->count();
         $customersCount = Customer::count();
 
         // Orders by channel

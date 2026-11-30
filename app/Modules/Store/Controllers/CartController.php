@@ -75,7 +75,7 @@ class CartController extends Controller
         }
 
         // Check available stock against total quantity
-        $available = (int) StockBalance::where('sku_id', $sku->id)->sum('available_qty');
+        $available = (int) StockBalance::forStore()->where('sku_id', $sku->id)->sum('available_qty');
         if ($available < $totalQty) {
             return back()->with('error', "Maaf, stok untuk varian ini tersisa {$available} pcs.");
         }
@@ -104,7 +104,7 @@ class CartController extends Controller
                     continue;
                 }
 
-                $available = (int) StockBalance::where('sku_id', $sku->id)->sum('available_qty');
+                $available = (int) StockBalance::forStore()->where('sku_id', $sku->id)->sum('available_qty');
                 if ($available < 1) {
                     continue;
                 }
@@ -150,7 +150,7 @@ class CartController extends Controller
                         return back()->with('error', 'Produk dalam keranjang tidak lagi aktif.');
                     }
 
-                    $available = (int) StockBalance::where('sku_id', $item->sku_id)->sum('available_qty');
+                    $available = (int) StockBalance::forStore()->where('sku_id', $item->sku_id)->sum('available_qty');
                     if ($available < $qty) {
                         return back()->with('error', "Maaf, stok untuk {$item->sku->product->name} tersisa {$available} pcs.");
                     }

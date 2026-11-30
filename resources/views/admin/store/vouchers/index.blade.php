@@ -21,6 +21,7 @@
                         <th class="py-3 px-4">Min. Belanja</th>
                         <th class="py-3 px-4">Terpakai / Kuota</th>
                         <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-800/60 font-normal">
@@ -34,9 +35,15 @@
                             <td class="py-3.5 px-4">{{ \App\Modules\Shared\Money\Money::format($v->min_purchase_idr) }}</td>
                             <td class="py-3.5 px-4 font-mono">{{ $v->used_count }} / {{ $v->quota ?: '∞' }}</td>
                             <td class="py-3.5 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $v->is_active ? 'bg-emerald-950 text-emerald-300' : 'bg-neutral-800 text-neutral-500' }}">
-                                    {{ $v->is_active ? 'Aktif' : 'Non-Aktif' }}
-                                </span>
+                                <x-admin.status-pill :tone="$v->is_active ? 'success' : 'neutral'" :label="$v->is_active ? 'Aktif' : 'Non-Aktif'" />
+                            </td>
+                            <td class="py-3.5 px-4 text-right">
+                                <form action="{{ route('admin.store.vouchers.toggle', $v->id) }}" method="POST" class="inline">
+                                    @csrf @method('PATCH')
+                                    <button type="submit" class="rounded-lg border border-neutral-700 px-2.5 py-1 text-[11px] font-semibold text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors">
+                                        {{ $v->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @endforeach

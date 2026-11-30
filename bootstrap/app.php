@@ -39,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Redirect unauthenticated users to admin login page
         $middleware->redirectGuestsTo('/admin/login');
 
+        // Global HTTP security headers
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         // Middleware aliases
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,

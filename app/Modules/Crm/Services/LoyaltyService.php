@@ -19,12 +19,22 @@ class LoyaltyService
             return 0;
         }
 
+        // Idempoten: jangan terbitkan poin ganda untuk nomor order yang sama
+        $alreadyAwarded = LoyaltyLedger::where('customer_id', $customerId)
+            ->where('transaction_type', 'EARN_PURCHASE')
+            ->where('reference_id', $orderNumber)
+            ->exists();
+
+        if ($alreadyAwarded) {
+            return 0;
+        }
+
         LoyaltyLedger::create([
             'customer_id' => $customerId,
             'points' => $points,
             'transaction_type' => 'EARN_PURCHASE',
             'reference_id' => $orderNumber,
-            'notes' => "Poin dari transaksi order #{$orderNumber}",
+            'notes' => "Poin otomatis dari transaksi order #{$orderNumber}",
             'created_at' => now(),
         ]);
 
@@ -33,21 +43,30 @@ class LoyaltyService
 
     public function redeemPoints(int $customerId, int $points, string $orderNumber): bool
     {
-        $current = $this->getBalance($customerId);
-        if ($current < $points) {
+        if ($points <= 0) {
             return false;
         }
 
-        LoyaltyLedger::create([
-            'customer_id' => $customerId,
-            'points' => -$points,
-            'transaction_type' => 'REDEEM_ORDER',
-            'reference_id' => $orderNumber,
-            'notes' => "Penukaran poin untuk order #{$orderNumber}",
-            'created_at' => now(),
-        ]);
+        return DB::transaction(function () use ($customerId, $points, $orderNumber) {
+            // Kunci baris pelanggan agar tidak terjadi double-spend pada transaksi paralel
+            \App\Modules\Core\Models\Customer::whereKey($customerId)->lockForUpdate()->first();
 
-        return true;
+            $current = $this->getBalance($customerId);
+            if ($current < $points) {
+                return false;
+            }
+
+            LoyaltyLedger::create([
+                'customer_id' => $customerId,
+                'points' => -$points,
+                'transaction_type' => 'REDEEM_ORDER',
+                'reference_id' => $orderNumber,
+                'notes' => "Penukaran poin untuk order #{$orderNumber}",
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
     }
 }
 

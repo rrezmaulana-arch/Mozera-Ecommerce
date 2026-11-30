@@ -6,36 +6,79 @@
 
 @section('content')
 <div class="space-y-6">
-    <!-- Status Control Bar -->
-    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+    <!-- Odoo-Style Statusbar & Smart Buttons -->
+    <div class="rounded-2xl border border-neutral-800 bg-[#121215] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+            <!-- Pipeline Statusbar -->
+            @php
+                $pipeline = ['pending_payment' => 'Menunggu Bayar', 'paid' => 'Lunas', 'packed' => 'Siap Kirim', 'shipped' => 'Dikirim', 'delivered' => 'Terkirim', 'completed' => 'Selesai'];
+                $keys = array_keys($pipeline);
+                $currentPos = array_search($order->status === 'picking' ? 'paid' : $order->status, $keys, true);
+            @endphp
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                @foreach($pipeline as $stKey => $stLabel)
+                    @php
+                        $idx = array_search($stKey, $keys, true);
+                        $isActive = $currentPos !== false && $idx === $currentPos;
+                        $isDone = $currentPos !== false && $idx < $currentPos;
+                    @endphp
+                    <span class="px-3 py-1.5 rounded-lg font-semibold {{ $isActive ? 'bg-[#BA805E] text-white' : ($isDone ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/50' : 'bg-neutral-900 text-neutral-500 border border-neutral-800') }}">
+                        {{ $stLabel }}
+                    </span>
+                @endforeach
+            </div>
+
+            <!-- Smart Buttons -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @if($order->customer_id)
+                    <a href="{{ route('admin.crm.customers.show', $order->customer_id) }}" class="rounded-xl border border-neutral-700 bg-neutral-900 hover:border-[#BA805E] px-3 py-1.5 text-left transition-colors">
+                        <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Pelanggan</span>
+                        <span class="font-bold text-white">{{ \Illuminate\Support\Str::limit($order->customer_name, 14) }}</span>
+                    </a>
+                @endif
+                <div class="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-1.5">
+                    <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Item</span>
+                    <span class="font-mono font-bold text-white">{{ $order->items->sum('quantity') }} pcs</span>
+                </div>
+                <div class="rounded-xl border border-neutral-800 bg-neutral-950 px-3 py-1.5">
+                    <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Pembayaran</span>
+                    <span class="font-mono font-bold text-emerald-400">{{ $order->payments->count() }} log</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Action Form -->
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
         <div>
-            <p class="text-xs text-neutral-400">Status Saat Ini:</p>
-            <span class="text-base font-bold text-white capitalize">{{ $order->status }}</span>
+            <p class="text-xs text-neutral-400 mb-1.5">Status Saat Ini:</p>
+            <x-admin.status-pill type="order" :status="$order->status" size="md" />
             @if($order->paid_at)
                 <p class="text-[10px] text-emerald-400 mt-0.5">● Terbayar pada {{ $order->paid_at->format('d M Y H:i') }}</p>
             @endif
         </div>
 
+        @if($order->nextStatuses())
         <form action="{{ route('admin.store.orders.update-status', $order->id) }}" method="POST" class="flex flex-wrap items-center gap-3 text-xs">
             @csrf
             <div>
-                <select name="status" class="px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-xl text-white">
-                    <option value="pending_payment" {{ $order->status === 'pending_payment' ? 'selected' : '' }}>Menunggu Bayar</option>
-                    <option value="paid" {{ $order->status === 'paid' ? 'selected' : '' }}>Lunas (Antrean Gudang)</option>
-                    <option value="picking" {{ $order->status === 'picking' ? 'selected' : '' }}>Picking di Gudang</option>
-                    <option value="packed" {{ $order->status === 'packed' ? 'selected' : '' }}>Packed</option>
-                    <option value="shipped" {{ $order->status === 'shipped' ? 'selected' : '' }}>Shipped (Dalam Pengiriman)</option>
-                    <option value="delivered" {{ $order->status === 'delivered' ? 'selected' : '' }}>Delivered / Selesai</option>
-                    <option value="cancelled" {{ $order->status === 'cancelled' ? 'selected' : '' }}>Batal</option>
+                <select name="status" required aria-label="Status pesanan berikutnya" class="px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-md text-white">
+                    <option value="">Pilih tindakan</option>
+                    @foreach($order->nextStatuses() as $nextStatus)
+                        <option value="{{ $nextStatus }}" @selected(old('status') === $nextStatus)>{{ \App\Modules\Core\Models\Order::STATUS_LABELS[$nextStatus] }}</option>
+                    @endforeach
                 </select>
             </div>
+            @if(in_array('shipped', $order->nextStatuses(), true))
             <div>
-                <input type="text" name="tracking_number" value="{{ $order->shipments->first()?->tracking_number }}" placeholder="Nomor Resi (Opsional)" class="px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-xl text-white font-mono">
+                <input aria-label="Nomor resi pengiriman" type="text" name="tracking_number" value="{{ $order->shipments->first()?->tracking_number }}" placeholder="Nomor resi pengiriman" class="px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-xl text-white font-mono">
             </div>
+            @endif
             <button type="submit" class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl uppercase tracking-wider">
                 Simpan Status
             </button>
         </form>
+        @endif
+        </div>
     </div>
 
     <!-- 2 Column Layout -->
@@ -110,6 +153,24 @@
             </div>
         </div>
     </div>
+
+    <!-- Odoo-Style Chatter (Audit History) -->
+    @if(!empty($chatter) && $chatter->isNotEmpty())
+    <div class="bg-[#121215] border border-neutral-800 rounded-2xl p-6 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Chatter &amp; Riwayat Aktivitas Pesanan</h3>
+        <div class="divide-y divide-neutral-800/70 text-xs">
+            @foreach($chatter as $log)
+                <div class="py-3 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="font-semibold text-white">{{ $log->actor_name ?? 'Sistem' }} <span class="font-mono text-[10px] text-[#DCC3AD] ml-1">{{ $log->action }}</span></p>
+                        <p class="text-[11px] text-neutral-400 mt-0.5 font-mono">{{ \Illuminate\Support\Str::limit((string) $log->new_values, 140) }}</p>
+                    </div>
+                    <span class="shrink-0 font-mono text-[10px] text-neutral-500">{{ \Carbon\Carbon::parse($log->created_at)->format('d M Y H:i') }}</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
 </div>
 @endsection
 

@@ -27,13 +27,7 @@ use App\Modules\Store\Models\DropItem;
 use App\Modules\Store\Models\ReturnRequest;
 use App\Modules\Store\Models\ReturnItem;
 use App\Modules\Store\Models\Voucher;
-use App\Modules\Wms\Models\Batch;
-use App\Modules\Wms\Models\Inbound;
-use App\Modules\Wms\Models\InboundItem;
 use App\Modules\Wms\Models\Location;
-use App\Modules\Wms\Models\PickPack;
-use App\Modules\Wms\Models\StockBalance;
-use App\Modules\Wms\Models\StockMovement;
 use App\Modules\Wms\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -64,16 +58,6 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
-        $warehouseStaff = User::create([
-            'ulid' => (string) Str::ulid(),
-            'name' => 'Budi Staf Gudang',
-            'email' => 'gudang@itsfriday.id',
-            'role' => 'warehouse_staff',
-            'phone' => '081234567892',
-            'password' => Hash::make('password123'),
-            'is_active' => true,
-        ]);
-
         $crmStaff = User::create([
             'ulid' => (string) Str::ulid(),
             'name' => 'Dinda CRM & Marketing',
@@ -91,11 +75,8 @@ class DatabaseSeeder extends Seeder
         $chBazar = Channel::create(['code' => 'bazar', 'name' => 'Pop-up Bazar (SBY, Solo, MLG)', 'description' => 'Penjualan event offline']);
         $chReseller = Channel::create(['code' => 'reseller', 'name' => 'Mitra Reseller', 'description' => 'Penjualan grosir reseller']);
 
-        // 3. Locations
-        $locPusat = Location::create(['code' => 'PUSAT', 'name' => 'Gudang Pusat Surabaya', 'type' => 'warehouse', 'address' => 'Jl. Rungkut Industri Raya No. 45, Surabaya']);
-        $locSby = Location::create(['code' => 'BAZAR_SBY', 'name' => 'Titik Bazar Surabaya', 'type' => 'popup_store', 'address' => 'Tunjungan Plaza, Surabaya']);
-        $locSolo = Location::create(['code' => 'BAZAR_SOLO', 'name' => 'Titik Bazar Solo', 'type' => 'popup_store', 'address' => 'The Park Mall Solo Baru']);
-        $locMlg = Location::create(['code' => 'BAZAR_MLG', 'name' => 'Titik Bazar Malang', 'type' => 'popup_store', 'address' => 'Mall Olympic Garden, Malang']);
+        // 3. Web storefront stock
+        $locPusat = Location::create(['code' => Location::STORE_CODE, 'name' => 'Stok Toko Online']);
 
         // 4. Series
         $seriesPuspa = Series::create([
@@ -188,12 +169,11 @@ class DatabaseSeeder extends Seeder
             'care_instructions' => 'Cuci dengan sampo lembut, hindari memeras terlalu kencang.',
             'length_cm' => 120,
             'is_preorder' => false,
-            'primary_image' => '/images/models/puspa-scarf-voal.png',
+            'primary_image' => '/images/models/look-1-terracotta.png',
             'gallery_images' => [
-                '/images/models/puspa-scarf-voal.png',
                 '/images/models/look-1-terracotta.png',
             ],
-            'is_active' => true,
+            'is_active' => false,
         ]);
 
         $sku2_dusty_pink = Sku::create([
@@ -296,24 +276,7 @@ class DatabaseSeeder extends Seeder
             'image_url' => '/images/models/look-4-parang.png',
         ]);
 
-        // 6. Inbound Stock & Initial Ledger Movements
-        $batch = Batch::create([
-            'batch_number' => 'BATCH-202611-01',
-            'supplier_name' => 'Konveksi Hijab Mandiri Pekalongan',
-            'notes' => 'Produksi rilis PUSPA dan restock ISLA',
-            'received_at' => now()->subDays(5),
-        ]);
-
-        $inbound = Inbound::create([
-            'inbound_number' => 'INB-202611-001',
-            'batch_id' => $batch->id,
-            'location_id' => $locPusat->id,
-            'status' => 'completed',
-            'notes' => 'Penerimaan QC lolos 100%',
-            'created_by' => $warehouseStaff->id,
-            'received_at' => now()->subDays(5),
-        ]);
-
+        // 6. Opening stock
         $initialQuantities = [
             $sku1_sage_all->id => 45,
             $sku1_terracotta_all->id => 38,
@@ -328,22 +291,15 @@ class DatabaseSeeder extends Seeder
         $stockService = app(StockService::class);
 
         foreach ($initialQuantities as $skuId => $qty) {
-            InboundItem::create([
-                'inbound_id' => $inbound->id,
-                'sku_id' => $skuId,
-                'quantity' => $qty,
-                'cost_idr' => 150000,
-            ]);
-
             $stockService->recordMovement(
                 $locPusat->id,
                 $skuId,
                 'INBOUND',
                 $qty,
-                'Inbound',
-                $inbound->inbound_number,
-                "Barang masuk batch {$batch->batch_number}",
-                $warehouseStaff->id
+                'Sku',
+                null,
+                'Stok awal toko',
+                $storeAdmin->id
             );
         }
 
@@ -458,7 +414,7 @@ class DatabaseSeeder extends Seeder
             'delivered_at' => now()->subDays(1),
         ]);
 
-        // Order 2: Picking in warehouse
+        // Order 2: Paid and awaiting packing
         $ord2 = Order::create([
             'order_number' => 'ORD-20261115-002',
             'channel_id' => $chWeb->id,
@@ -475,7 +431,7 @@ class DatabaseSeeder extends Seeder
             'discount_idr' => 0,
             'shipping_cost_idr' => 18000,
             'grand_total_idr' => 407000,
-            'status' => 'picking',
+            'status' => 'paid',
             'paid_at' => now()->subHours(2),
             'created_at' => now()->subHours(3),
         ]);
@@ -502,11 +458,7 @@ class DatabaseSeeder extends Seeder
             'paid_at' => now()->subHours(2),
         ]);
 
-        PickPack::create([
-            'order_id' => $ord2->id,
-            'status' => 'picking',
-            'assigned_to' => $warehouseStaff->id,
-        ]);
+        $stockService->reserveOrderStock($ord2);
 
         // Order 3: An older order for customer 3 (to establish At Risk RFM score)
         $ord3 = Order::create([
@@ -694,5 +646,10 @@ class DatabaseSeeder extends Seeder
 
         // 16. Generate Daily Decision Queue for Owner
         app(\App\Modules\Crm\Services\ActionItemService::class)->generateDailyDecisions();
+
+        // 17. Seed default Hero Slides, Try The Look & Product Reviews
+        \App\Modules\Store\Models\HeroSlide::seedDefaults();
+        \App\Modules\Store\Models\HomeLook::seedDefaults();
+        \App\Modules\Store\Models\ProductReview::seedDefaults();
     }
 }

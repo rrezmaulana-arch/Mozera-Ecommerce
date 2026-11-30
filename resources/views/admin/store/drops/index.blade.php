@@ -27,11 +27,12 @@
                             <th class="py-3 px-4 font-semibold">SKU & Kuota</th>
                             <th class="py-3 px-4 font-semibold">Terjual</th>
                             <th class="py-3 px-4 font-semibold">Status</th>
+                            <th class="py-3 px-4 font-semibold text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-800/60 font-normal">
                         @forelse($drops as $drop)
-                            <tr class="hover:bg-neutral-800/30 transition-colors">
+                            <tr class="hover:bg-neutral-800/30 transition-colors {{ $drop->is_active ? '' : 'opacity-60' }}">
                                 <td class="py-3.5 px-4">
                                     <p class="font-bold text-white">{{ $drop->title }}</p>
                                     <p class="text-[10px] text-neutral-500 font-mono mt-0.5">{{ $drop->code }}</p>
@@ -49,21 +50,26 @@
                                     {{ $drop->items->sum('sold_count') }} pcs
                                 </td>
                                 <td class="py-3.5 px-4 whitespace-nowrap">
-                                    @if($drop->isLive())
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                            LIVE NOW
-                                        </span>
+                                    @if(!$drop->is_active)
+                                        <x-admin.status-pill tone="neutral" label="Nonaktif" />
+                                    @elseif($drop->isLive())
+                                        <x-admin.status-pill tone="success" label="LIVE NOW" :pulse="true" />
                                     @else
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-neutral-800/80 text-neutral-400 border border-neutral-700/60">
-                                            Terjadwal
-                                        </span>
+                                        <x-admin.status-pill tone="brand" label="Terjadwal" />
                                     @endif
+                                </td>
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                    <form action="{{ route('admin.store.drops.toggle', $drop->id) }}" method="POST" class="inline">
+                                        @csrf @method('PATCH')
+                                        <button type="submit" class="rounded-lg border border-neutral-700 px-2.5 py-1 text-[11px] font-semibold text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors">
+                                            {{ $drop->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-xs text-neutral-500">
+                                <td colspan="6" class="py-8 text-center text-xs text-neutral-500">
                                     Belum ada jadwal rilisan drop eksklusif.
                                 </td>
                             </tr>
@@ -111,6 +117,71 @@
                 </button>
             </form>
         </div>
+    </div>
+
+    <!-- Waitlist Entries Table -->
+    <div class="bg-[#121215] border border-neutral-800/90 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-5 border-b border-neutral-800/80 flex items-center justify-between">
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Pendaftar Waitlist Stok Habis</h3>
+                <p class="text-[11px] text-neutral-500 mt-0.5">Pelanggan yang meminta kabar saat varian/drop tersedia kembali.</p>
+            </div>
+            <span class="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-neutral-800/80 text-neutral-400 border border-neutral-700/60 font-mono">
+                {{ $waitlists->total() }} Pendaftar
+            </span>
+        </div>
+        <div class="overflow-x-auto w-full custom-scrollbar">
+            <table class="w-full text-left text-xs text-neutral-300">
+                <thead class="text-[10px] uppercase tracking-wider text-neutral-400 border-b border-neutral-800/80 bg-[#0e0e11]">
+                    <tr>
+                        <th class="py-3 px-4 font-semibold">Waktu</th>
+                        <th class="py-3 px-4 font-semibold">Pelanggan</th>
+                        <th class="py-3 px-4 font-semibold">Produk &amp; SKU</th>
+                        <th class="py-3 px-4 font-semibold">Status</th>
+                        <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-800/60">
+                    @forelse($waitlists as $wl)
+                        <tr class="hover:bg-neutral-800/30 transition-colors">
+                            <td class="py-3.5 px-4 font-mono text-neutral-400 whitespace-nowrap">{{ $wl->created_at->format('d M Y H:i') }}</td>
+                            <td class="py-3.5 px-4">
+                                <p class="font-bold text-white">{{ $wl->name }}</p>
+                                <p class="text-[10px] text-neutral-500">{{ $wl->email }}{{ $wl->phone ? ' · ' . $wl->phone : '' }}</p>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <p class="text-neutral-200 font-medium">{{ $wl->sku?->product?->name ?? '-' }}</p>
+                                <p class="text-[10px] font-mono text-[#DCC3AD]">{{ $wl->sku?->sku_code }}</p>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <x-admin.status-pill :tone="$wl->notified_at ? 'success' : 'warning'" :label="$wl->notified_at ? 'Sudah Dikabari' : 'Menunggu Stok'" />
+                            </td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                @if(!$wl->notified_at)
+                                    <form action="{{ route('admin.store.drops.waitlists.notify', $wl->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="rounded-lg border border-neutral-700 px-2.5 py-1 text-[11px] font-semibold text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors">
+                                            Tandai Dikabari
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="text-[10px] text-neutral-500">{{ $wl->notified_at->format('d M H:i') }}</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-8 text-center text-xs text-neutral-500">Belum ada pendaftar waitlist.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($waitlists->hasPages())
+            <div class="p-4 border-t border-neutral-800/80">
+                {{ $waitlists->links() }}
+            </div>
+        @endif
     </div>
 </div>
 @endsection

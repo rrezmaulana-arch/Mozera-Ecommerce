@@ -37,9 +37,7 @@
                                 </span>
                             </td>
                             <td class="py-3.5 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $req->status === 'completed' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800' }}">
-                                    {{ ucfirst($req->status) }}
-                                </span>
+                                <x-admin.status-pill type="dsr" :status="$req->status" />
                             </td>
                             <td class="py-3.5 px-4 text-neutral-400 text-[11px]">{{ $req->created_at->format('d/m/Y') }}</td>
                             <td class="py-3.5 px-4 text-right">

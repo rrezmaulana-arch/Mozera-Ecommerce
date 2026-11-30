@@ -5,7 +5,26 @@
 @section('page_subtitle', $product->name . ' (' . ($product->series?->name ?? 'Non-Seri') . ')')
 
 @section('content')
-<div class="space-y-8">
+<div class="space-y-6">
+    <!-- Odoo-Style Smart Buttons Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ route('admin.store.products.index') }}" class="text-xs text-neutral-400 hover:text-white">&larr; Kembali ke Katalog</a>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="rounded-xl border border-neutral-800 bg-[#121215] px-3.5 py-2">
+                <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Total Stok Siap</span>
+                <span class="font-mono font-bold text-emerald-400">{{ $totalStock ?? 0 }} pcs</span>
+            </div>
+            <div class="rounded-xl border border-neutral-800 bg-[#121215] px-3.5 py-2">
+                <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Varian SKU</span>
+                <span class="font-mono font-bold text-white">{{ $product->skus->count() }}</span>
+            </div>
+            <a href="{{ route('admin.store.reviews.index') }}" class="rounded-xl border border-neutral-800 bg-[#121215] hover:border-[#BA805E] px-3.5 py-2 transition-colors">
+                <span class="block text-[9px] uppercase tracking-wider text-neutral-500">Ulasan</span>
+                <span class="font-mono font-bold text-[#DCC3AD]">{{ $product->reviews_count ?? 0 }}</span>
+            </a>
+        </div>
+    </div>
+
     <!-- Top Details Card -->
     <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm">
         <div class="flex flex-col md:flex-row gap-6 items-start">
@@ -35,43 +54,45 @@
         </div>
     </div>
 
-    <!-- SKUs and Warehouse Balances -->
+    <!-- Variant stock -->
     <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm space-y-4">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Varian SKU & Saldo Stok Fisik per Gudang</h3>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Stok per varian</h3>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-neutral-300">
                 <thead class="text-[10px] uppercase tracking-wider text-neutral-500 border-b border-neutral-800">
                     <tr>
                         <th class="py-3 px-3">Kode SKU</th>
-                        <th class="py-3 px-3">Barcode</th>
+
                         <th class="py-3 px-3">Warna / Ukuran</th>
                         <th class="py-3 px-3">Harga Jual</th>
                         <th class="py-3 px-3">HPP (Cost)</th>
-                        <th class="py-3 px-3 text-center">Fisik (Gudang)</th>
+
                         <th class="py-3 px-3 text-center">Direservasi</th>
-                        <th class="py-3 px-3 text-center">Tersedia Dijual</th>
+                        <th class="py-3 px-3">Tersedia dijual</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-800/60 font-normal">
                     @foreach($product->skus as $sku)
                         @php
-                            $sb = $stockBalances->where('sku_id', $sku->id);
-                            $phys = $sb->sum('physical_qty');
-                            $resv = $sb->sum('reserved_qty');
-                            $avail = $sb->sum('available_qty');
+                            $balance = $stockBalances->get($sku->id);
+                            $resv = $balance?->reserved_qty ?? 0;
+                            $avail = $balance?->available_qty ?? 0;
                         @endphp
-                        <tr class="hover:bg-neutral-800/40 transition-colors">
+                        <tr id="stok-{{ $sku->id }}" class="hover:bg-neutral-800/40 transition-colors">
                             <td class="py-3 px-3 font-mono font-bold text-white">{{ $sku->sku_code }}</td>
-                            <td class="py-3 px-3 font-mono text-neutral-400">{{ $sku->barcode ?: '-' }}</td>
                             <td class="py-3 px-3">{{ $sku->color }} / {{ $sku->size }}</td>
                             <td class="py-3 px-3 font-semibold text-white">{{ \App\Modules\Shared\Money\Money::format($sku->price_idr) }}</td>
                             <td class="py-3 px-3 text-neutral-400">{{ \App\Modules\Shared\Money\Money::format($sku->cost_idr) }}</td>
-                            <td class="py-3 px-3 text-center font-bold text-white">{{ $phys }} pcs</td>
                             <td class="py-3 px-3 text-center text-amber-400">{{ $resv }} pcs</td>
-                            <td class="py-3 px-3 text-center">
-                                <span class="px-2 py-0.5 rounded font-bold {{ $avail > 5 ? 'bg-emerald-950 text-emerald-300' : ($avail > 0 ? 'bg-amber-950 text-amber-300' : 'bg-rose-950 text-rose-300') }}">
-                                    {{ $avail }} pcs
-                                </span>
+                            <td class="py-3 px-3">
+                                <form method="POST" action="{{ route('admin.store.products.stock', $product->id) }}" class="flex items-center gap-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="sku_id" value="{{ $sku->id }}">
+                                    <input type="number" name="available_qty" min="0" max="1000000" value="{{ $avail }}" required
+                                        aria-label="Stok tersedia untuk {{ $sku->sku_code }}" class="w-24 rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-white">
+                                    <button type="submit" class="rounded-md border border-neutral-700 px-3 py-2 text-white hover:bg-neutral-800">Simpan</button>
+                                </form>
                             </td>
                         </tr>
                     @endforeach
@@ -79,6 +100,24 @@
             </table>
         </div>
     </div>
+
+    <!-- Odoo-Style Chatter (Audit History) -->
+    @if(!empty($chatter) && $chatter->isNotEmpty())
+    <div class="bg-[#121215] border border-neutral-800 rounded-2xl p-6 space-y-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Chatter &amp; Jejak Perubahan</h3>
+        <div class="divide-y divide-neutral-800/70 text-xs">
+            @foreach($chatter as $log)
+                <div class="py-3 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="font-semibold text-white">{{ $log->actor_name ?? 'Sistem' }} <span class="font-mono text-[10px] text-[#DCC3AD] ml-1">{{ $log->action }}</span></p>
+                        <p class="text-[11px] text-neutral-400 mt-0.5 font-mono">{{ \Illuminate\Support\Str::limit((string) $log->new_values, 140) }}</p>
+                    </div>
+                    <span class="shrink-0 font-mono text-[10px] text-neutral-500">{{ \Carbon\Carbon::parse($log->created_at)->format('d M Y H:i') }}</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
 </div>
 @endsection
 

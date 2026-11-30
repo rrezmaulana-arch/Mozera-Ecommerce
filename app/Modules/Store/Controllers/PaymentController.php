@@ -36,6 +36,11 @@ class PaymentController extends Controller
         $clientKey  = config('services.midtrans.client_key');
         $snapUrl    = config('services.midtrans.snap_url');
 
+        // Masking data pribadi sebelum tampil di halaman publik pembayaran (UU PDP)
+        $order->customer_name = TrackingController::maskName($order->customer_name);
+        $order->customer_phone = TrackingController::maskPhone($order->customer_phone);
+        $order->shipping_address = TrackingController::maskAddress($order->shipping_address);
+
         return view('shop.payment', compact('order', 'payment', 'snapToken', 'snapError', 'clientKey', 'snapUrl'));
     }
 
@@ -67,7 +72,7 @@ class PaymentController extends Controller
             'paid_at' => now(),
         ]);
 
-        // Publish order.paid domain event (WMS pick queue + CRM loyalty + CRM post-purchase flow)
+        // Publish order.paid domain event (CRM loyalty and post-purchase flow)
         DomainEventDispatcher::publish('order.paid', [
             'order_id'      => $order->id,
             'order_number'  => $order->order_number,
@@ -78,7 +83,7 @@ class PaymentController extends Controller
         $request->session()->put('tracking_verified_' . $order->order_number, true);
 
         return redirect()->route('shop.tracking.detail', ['order_number' => $order->order_number])
-            ->with('success', 'Pembayaran berhasil dikonfirmasi! Pesanan Anda telah masuk antrean packing gudang.');
+            ->with('success', 'Pembayaran berhasil dikonfirmasi! Pesanan Anda siap diproses tim toko.');
     }
 
     public function simulateExpire(Request $request, string $ulid)
@@ -101,7 +106,7 @@ class PaymentController extends Controller
                 'order_number' => $order->order_number,
             ]);
 
-            return redirect()->route('shop.home')->with('info', "Pesanan #{$order->order_number} telah dibatalkan dan reservasi stok dikembalikan ke gudang.");
+            return redirect()->route('shop.home')->with('info', "Pesanan #{$order->order_number} telah dibatalkan dan stok tersedia kembali.");
         }
 
         return redirect()->route('shop.home');

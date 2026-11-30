@@ -71,13 +71,9 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 @if($p->is_preorder)
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800">
-                                        PO ({{ $p->preorder_lead_days }} Hari)
-                                    </span>
+                                    <x-admin.status-pill tone="warning" :label="'PO (' . $p->preorder_lead_days . ' Hari)'" />
                                 @else
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-                                        Ready
-                                    </span>
+                                    <x-admin.status-pill tone="success" label="Ready" />
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right space-x-2">

@@ -56,10 +56,6 @@ class User extends Authenticatable
         return in_array($this->role, ['owner', 'store_admin']);
     }
 
-    public function isWarehouseStaff(): bool
-    {
-        return in_array($this->role, ['owner', 'warehouse_staff']);
-    }
 
     public function isCrmMarketer(): bool
     {

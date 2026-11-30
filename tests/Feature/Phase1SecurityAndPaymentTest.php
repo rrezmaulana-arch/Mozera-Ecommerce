@@ -228,4 +228,19 @@ class Phase1SecurityAndPaymentTest extends TestCase
         $this->assertEquals('result-1', $res2);
         $this->assertEquals(1, $count, 'Callback must be executed only once');
     }
+
+    /** 10. Global HTTP security headers & no-store on sensitive storefront routes */
+    public function test_security_headers_and_sensitive_route_no_store_are_present(): void
+    {
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $home->assertHeader('X-Content-Type-Options', 'nosniff');
+        $home->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        $tracking = $this->get('/tracking');
+        $tracking->assertStatus(200);
+        $tracking->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertStringContainsString('no-store', (string) $tracking->headers->get('Cache-Control'));
+    }
 }

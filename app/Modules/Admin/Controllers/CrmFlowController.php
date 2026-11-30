@@ -5,9 +5,6 @@ namespace App\Modules\Admin\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\Flow;
 use App\Modules\Crm\Models\FlowRun;
-use App\Modules\Crm\Models\Message;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CrmFlowController extends Controller
 {
@@ -28,42 +25,27 @@ class CrmFlowController extends Controller
         return view('admin.crm.flows.index', compact('flows', 'pendingApprovals', 'recentRuns'));
     }
 
-    public function approve(Request $request, int $id)
+    public function approve(int $id)
     {
-        $run = FlowRun::with(['flow', 'customer'])->findOrFail($id);
-
-        $run->update([
-            'status' => 'sent',
-            'approved_by' => auth()->id(),
-            'approved_at' => now(),
-            'sent_at' => now(),
-        ]);
-
-        // Record outgoing message
-        Message::create([
-            'ulid' => (string) Str::ulid(),
-            'customer_id' => $run->customer_id,
-            'flow_run_id' => $run->id,
-            'recipient' => $run->customer->email,
-            'subject' => "Pesan Eksklusif ITSFRIDAY: {$run->flow->name}",
-            'body_html' => "<p>Halo {$run->customer->name}, pesan kampanye {$run->flow->name} telah dikirim.</p>",
-            'status' => 'sent',
-            'sent_at' => now(),
-        ]);
-
-        return back()->with('success', "Kampanye untuk {$run->customer->name} disetujui dan email telah dikirim!");
+        return $this->review($id, 'approved', 'Persetujuan kampanye dicatat.');
     }
 
-    public function reject(Request $request, int $id)
+    public function reject(int $id)
+    {
+        return $this->review($id, 'rejected', 'Kampanye ditolak.');
+    }
+
+    private function review(int $id, string $status, string $message)
     {
         $run = FlowRun::findOrFail($id);
-        $run->update([
-            'status' => 'rejected',
+        $updated = FlowRun::whereKey($run->id)->where('status', 'pending_approval')->update([
+            'status' => $status,
             'approved_by' => auth()->id(),
             'approved_at' => now(),
         ]);
 
-        return back()->with('info', "Pengiriman kampanye untuk flow #{$run->id} ditolak.");
+        return $updated
+            ? back()->with('success', $message)
+            : back()->with('info', 'Kampanye ini sudah ditinjau.');
     }
 }
-

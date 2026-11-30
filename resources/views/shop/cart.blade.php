@@ -19,6 +19,25 @@
             </a>
         </div>
     @else
+        @php
+            $freeShipMin = \App\Modules\Store\Services\ShippingRateService::FREE_SHIPPING_THRESHOLD_IDR;
+            $freeShipRemaining = max(0, $freeShipMin - $cart->total);
+            $freeShipPct = min(100, (int) round(($cart->total / $freeShipMin) * 100));
+        @endphp
+        <div class="mb-6 border border-[#EAE1D5] bg-[#FAF6F0] px-5 py-4">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                @if($freeShipRemaining <= 0)
+                    <span class="font-semibold text-emerald-800">Selamat! Pesanan Anda memenuhi syarat <strong>Gratis Ongkir</strong> seluruh Indonesia.</span>
+                @else
+                    <span class="text-neutral-700">Tambah <strong>{{ \App\Modules\Shared\Money\Money::format($freeShipRemaining) }}</strong> lagi untuk mendapatkan <strong>Gratis Ongkir</strong>.</span>
+                @endif
+                <span class="font-mono text-[11px] font-semibold text-[#8A4F35] tabular-nums">{{ $freeShipPct }}%</span>
+            </div>
+            <div class="mt-2 h-1 w-full bg-[#E8DDD0] overflow-hidden">
+                <div class="h-full {{ $freeShipRemaining <= 0 ? 'bg-emerald-700' : 'bg-[#BA805E]' }} transition-all duration-300" style="width: {{ $freeShipPct }}%;"></div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <!-- Items Table (Col 8) -->
             <div class="lg:col-span-8 bg-white rounded-3xl border border-neutral-200/80 p-6 shadow-sm">

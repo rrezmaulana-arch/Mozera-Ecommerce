@@ -1,8 +1,8 @@
 @extends('layouts.admin')
 
 @section('title', 'Alur Email & Antrean Persetujuan — ITSFRIDAY CRM')
-@section('page_title', 'Alur Email Otomatis & Antrean Approval')
-@section('page_subtitle', 'Mesin Kampanye Berbasis Event & Kontrol Persetujuan Pemilik')
+@section('page_title', 'Kampanye email')
+@section('page_subtitle', 'Jadwal dan persetujuan kampanye')
 
 @section('content')
 <div class="space-y-8">
@@ -11,8 +11,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-brand-300 flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-ping"></span>
-                    Antrean Persetujuan Email Pemilik (Approval Queue)
+                    Menunggu persetujuan pemilik
                 </h3>
                 <p class="text-[10px] text-neutral-400">Pesan kampanye win-back atau penjangkauan bernilai tinggi memerlukan persetujuan pemilik sebelum dikirimkan.</p>
             </div>
@@ -36,14 +35,15 @@
                                 </span>
                                 <h4 class="font-bold text-white">{{ $pa->customer->name }} ({{ $pa->customer->email }})</h4>
                             </div>
-                            <p class="text-neutral-400 text-[11px]">Dijadwalkan untuk: {{ $pa->scheduled_for->format('d M Y H:i') }}</p>
+                            <p class="text-neutral-400 text-[11px]">Dijadwalkan untuk: {{ $pa->scheduled_for?->format('d M Y H:i') }}</p>
                         </div>
 
+                        @if(auth()->user()->role === 'owner')
                         <div class="flex items-center gap-2 flex-shrink-0">
                             <form action="{{ route('admin.crm.flows.approve', $pa->id) }}" method="POST">
                                 @csrf
                                 <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all">
-                                    ✓ Setujui & Kirim
+                                    Setujui
                                 </button>
                             </form>
                             <form action="{{ route('admin.crm.flows.reject', $pa->id) }}" method="POST">
@@ -53,6 +53,7 @@
                                 </button>
                             </form>
                         </div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -86,7 +87,7 @@
     <!-- Recent Executions Log -->
     <div class="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-sm">
         <div class="p-5 border-b border-neutral-800">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Riwayat Eksekusi Pesan Terkirim</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Riwayat kampanye</h3>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-neutral-300">
@@ -109,15 +110,13 @@
                             </td>
                             <td class="py-3.5 px-4 text-neutral-400">{{ $rr->approver?->name ?? 'Auto System' }}</td>
                             <td class="py-3.5 px-4">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rr->status === 'sent' ? 'bg-emerald-950 text-emerald-300' : 'bg-neutral-800 text-neutral-400' }}">
-                                    {{ ucfirst($rr->status) }}
-                                </span>
+                                <x-admin.status-pill type="flow" :status="$rr->status" />
                             </td>
                             <td class="py-3.5 px-4 text-neutral-500 text-[11px]">{{ $rr->sent_at?->diffForHumans() ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-8 text-center text-neutral-500">Belum ada riwayat pengiriman alur.</td>
+                            <td colspan="5" class="py-8 text-center text-neutral-500">Belum ada riwayat kampanye.</td>
                         </tr>
                     @endforelse
                 </tbody>

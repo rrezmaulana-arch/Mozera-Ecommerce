@@ -7,9 +7,9 @@ use App\Modules\Core\Models\Order;
 use App\Modules\Core\Models\Payment;
 use App\Modules\Shared\Idempotency\IdempotencyGuard;
 use App\Modules\Shared\Outbox\DomainEventDispatcher;
-use App\Modules\Wms\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class WebhookController extends Controller
@@ -78,106 +78,108 @@ class WebhookController extends Controller
         $idempotencyKey = "webhook:midtrans:{$transactionId}:{$transactionStatus}";
 
         return IdempotencyGuard::run($idempotencyKey, function () use ($order, $transactionStatus, $transactionId, $incomingGross, $payload) {
-            if ($transactionStatus === 'pending') {
-                if ($order->status === 'pending_payment') {
-                    $payment = Payment::firstOrNew(['order_id' => $order->id]);
-                    $payment->fill([
-                        'gateway' => 'midtrans',
-                        'transaction_id' => $transactionId,
-                        'payment_method' => $payload['payment_type'] ?? 'qris',
-                        'amount_idr' => $incomingGross,
-                        'status' => 'pending',
-                        'payload' => $payload,
-                    ]);
-                    $payment->save();
-                }
+            return DB::transaction(function () use ($order, $transactionStatus, $transactionId, $incomingGross, $payload) {
+                $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-                return response()->json([
-                    'status' => 'pending',
-                    'order_status' => $order->fresh()->status,
-                ]);
-            }
-
-            if ($transactionStatus === 'settlement' || $transactionStatus === 'capture') {
-                // Do not change cancelled orders to paid; flag for manual review
-                if ($order->status === 'cancelled') {
-                    $order->update([
-                        'notes' => trim(($order->notes ?? '') . " [REVIEW: Pembayaran diterima untuk pesanan yang sudah dibatalkan. ID Transaksi: {$transactionId}]"),
-                    ]);
-
-                    $payment = Payment::firstOrNew(['order_id' => $order->id]);
-                    $payment->fill([
-                        'gateway' => 'midtrans',
-                        'transaction_id' => $transactionId,
-                        'payment_method' => $payload['payment_type'] ?? 'qris',
-                        'amount_idr' => $incomingGross,
-                        'status' => 'review_required',
-                        'payload' => $payload,
-                        'paid_at' => now(),
-                    ]);
-                    $payment->save();
+                if ($transactionStatus === 'pending') {
+                    if ($order->status === 'pending_payment') {
+                        $payment = Payment::firstOrNew(['order_id' => $order->id]);
+                        $payment->fill([
+                            'gateway' => 'midtrans',
+                            'transaction_id' => $transactionId,
+                            'payment_method' => $payload['payment_type'] ?? 'qris',
+                            'amount_idr' => $incomingGross,
+                            'status' => 'pending',
+                            'payload' => $payload,
+                        ]);
+                        $payment->save();
+                    }
 
                     return response()->json([
-                        'status' => 'review_required',
-                        'order_status' => 'cancelled',
-                        'message' => 'Pesanan telah dibatalkan sebelumnya. Ditandai untuk ditinjau.',
+                        'status' => 'pending',
+                        'order_status' => $order->fresh()->status,
                     ]);
                 }
 
-                if ($order->status === 'pending_payment') {
-                    $order->update([
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                    ]);
+                if ($transactionStatus === 'settlement' || $transactionStatus === 'capture') {
+                    // Do not change cancelled orders to paid; flag for manual review
+                    if ($order->status === 'cancelled') {
+                        $order->update([
+                            'notes' => trim(($order->notes ?? '') . " [REVIEW: Pembayaran diterima untuk pesanan yang sudah dibatalkan. ID Transaksi: {$transactionId}]"),
+                        ]);
 
-                    $payment = Payment::firstOrNew(['order_id' => $order->id]);
-                    $payment->fill([
-                        'gateway' => 'midtrans',
-                        'transaction_id' => $transactionId,
-                        'payment_method' => $payload['payment_type'] ?? 'qris',
-                        'amount_idr' => $incomingGross,
-                        'status' => 'paid',
-                        'payload' => $payload,
-                        'paid_at' => now(),
-                    ]);
-                    $payment->save();
+                        $payment = Payment::firstOrNew(['order_id' => $order->id]);
+                        $payment->fill([
+                            'gateway' => 'midtrans',
+                            'transaction_id' => $transactionId,
+                            'payment_method' => $payload['payment_type'] ?? 'qris',
+                            'amount_idr' => $incomingGross,
+                            'status' => 'review_required',
+                            'payload' => $payload,
+                            'paid_at' => now(),
+                        ]);
+                        $payment->save();
 
-                    DomainEventDispatcher::publish('order.paid', [
-                        'order_id' => $order->id,
-                        'order_number' => $order->order_number,
-                        'customer_id' => $order->customer_id,
-                        'amount_idr' => $order->grand_total_idr,
-                    ]);
+                        return response()->json([
+                            'status' => 'review_required',
+                            'order_status' => 'cancelled',
+                            'message' => 'Pesanan telah dibatalkan sebelumnya. Ditandai untuk ditinjau.',
+                        ]);
+                    }
+
+                    if ($order->status === 'pending_payment') {
+                        $order->update([
+                            'status' => 'paid',
+                            'paid_at' => now(),
+                        ]);
+
+                        $payment = Payment::firstOrNew(['order_id' => $order->id]);
+                        $payment->fill([
+                            'gateway' => 'midtrans',
+                            'transaction_id' => $transactionId,
+                            'payment_method' => $payload['payment_type'] ?? 'qris',
+                            'amount_idr' => $incomingGross,
+                            'status' => 'paid',
+                            'payload' => $payload,
+                            'paid_at' => now(),
+                        ]);
+                        $payment->save();
+
+                        DomainEventDispatcher::publish('order.paid', [
+                            'order_id' => $order->id,
+                            'order_number' => $order->order_number,
+                            'customer_id' => $order->customer_id,
+                            'amount_idr' => $order->grand_total_idr,
+                        ]);
+                    }
+                } elseif (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
+                    if ($order->status === 'pending_payment') {
+                        $order->update([
+                            'status' => 'cancelled',
+                            'cancelled_at' => now(),
+                        ]);
+
+
+                        $payment = Payment::firstOrNew(['order_id' => $order->id]);
+                        $payment->fill([
+                            'gateway' => 'midtrans',
+                            'transaction_id' => $transactionId,
+                            'payment_method' => $payload['payment_type'] ?? 'qris',
+                            'amount_idr' => $incomingGross,
+                            'status' => $transactionStatus,
+                            'payload' => $payload,
+                        ]);
+                        $payment->save();
+
+                        DomainEventDispatcher::publish('order.cancelled', [
+                            'order_id' => $order->id,
+                            'order_number' => $order->order_number,
+                        ]);
+                    }
                 }
-            } elseif (in_array($transactionStatus, ['expire', 'cancel', 'deny'], true)) {
-                if ($order->status === 'pending_payment') {
-                    $order->update([
-                        'status' => 'cancelled',
-                        'cancelled_at' => now(),
-                    ]);
 
-                    // Release reserved stock synchronously
-                    app(StockService::class)->releaseOrderStock($order);
-
-                    $payment = Payment::firstOrNew(['order_id' => $order->id]);
-                    $payment->fill([
-                        'gateway' => 'midtrans',
-                        'transaction_id' => $transactionId,
-                        'payment_method' => $payload['payment_type'] ?? 'qris',
-                        'amount_idr' => $incomingGross,
-                        'status' => $transactionStatus,
-                        'payload' => $payload,
-                    ]);
-                    $payment->save();
-
-                    DomainEventDispatcher::publish('order.cancelled', [
-                        'order_id' => $order->id,
-                        'order_number' => $order->order_number,
-                    ]);
-                }
-            }
-
-            return response()->json(['status' => 'success', 'order_status' => $order->fresh()->status]);
+                return response()->json(['status' => 'success', 'order_status' => $order->fresh()->status]);
+            });
         });
     }
 }

@@ -7,6 +7,37 @@ use Illuminate\Support\Str;
 
 class Order extends Model
 {
+    public const STATUS_LABELS = [
+        'pending_payment' => 'Menunggu pembayaran',
+        'paid' => 'Lunas',
+        'picking' => 'Sedang disiapkan',
+        'packed' => 'Siap dikirim',
+        'shipped' => 'Dalam pengiriman',
+        'delivered' => 'Terkirim',
+        'completed' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
+        'refunded' => 'Dana dikembalikan',
+        'returned' => 'Diretur',
+    ];
+
+    public function nextStatuses(): array
+    {
+        return match ($this->status) {
+            'pending_payment' => ['paid', 'cancelled'],
+            'paid' => ['packed', 'cancelled'],
+            'picking' => ['packed', 'cancelled'],
+            'packed' => ['shipped', 'cancelled'],
+            'shipped' => ['delivered'],
+            'delivered' => ['completed'],
+            default => [],
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
     protected $fillable = [
         'ulid',
         'order_number',

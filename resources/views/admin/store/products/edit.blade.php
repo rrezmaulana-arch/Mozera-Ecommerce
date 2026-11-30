@@ -15,14 +15,22 @@
     </div>
 
     <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <form action="{{ route('admin.store.products.update', $product->id) }}" method="POST" class="space-y-6 text-xs">
+        <form action="{{ route('admin.store.products.update', $product->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6 text-xs">
             @csrf
             @method('PUT')
+
+            @if($errors->any())
+                <div class="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-rose-300">
+                    <p class="font-semibold">Periksa kembali isian berikut:</p>
+                    <ul class="mt-1 list-disc pl-5">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+                </div>
+            @endif
 
             <div class="space-y-4">
                 <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-[#BA805E]">Informasi Produk Utama</h3>
                     <label class="flex items-center gap-2 cursor-pointer text-xs">
+                        <input type="hidden" name="is_active" value="0">
                         <input type="checkbox" name="is_active" value="1" {{ $product->is_active ? 'checked' : '' }} class="rounded border-neutral-700 text-[#BA805E] focus:ring-0">
                         <span class="text-neutral-300 font-semibold">Produk Aktif Ditampilkan di Toko</span>
                     </label>
@@ -65,17 +73,6 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">URL Foto Produk Utama</label>
-                    <input type="url" name="primary_image" value="{{ old('primary_image', $product->primary_image) }}" class="w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-white focus:outline-none focus:border-[#BA805E]">
-                    @if($product->primary_image)
-                        <div class="mt-2 flex items-center gap-3">
-                            <img src="{{ $product->primary_image }}" alt="Preview" class="w-12 h-12 object-cover rounded-lg border border-neutral-800">
-                            <span class="text-[11px] text-neutral-500">Preview foto aktif</span>
-                        </div>
-                    @endif
-                </div>
-
-                <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Deskripsi Lengkap</label>
                     <textarea name="description" rows="3" class="w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-white focus:outline-none focus:border-[#BA805E]">{{ old('description', $product->description) }}</textarea>
                 </div>
@@ -98,6 +95,14 @@
                 </div>
             </div>
 
+            <div class="pt-4 border-t border-neutral-800">
+                @include('admin.store.products._media', ['product' => $product])
+            </div>
+
+            <div class="pt-4 border-t border-neutral-800">
+                @include('admin.store.products._size_chart', ['product' => $product])
+            </div>
+
             <!-- SKU Variants Section -->
             <div class="space-y-4 pt-4 border-t border-neutral-800">
                 <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
@@ -112,6 +117,7 @@
                             <div class="flex items-center justify-between">
                                 <span class="font-mono text-xs font-bold text-neutral-300">#{{ $idx + 1 }} — {{ $sku->sku_code }}</span>
                                 <label class="flex items-center gap-1.5 text-[11px] text-neutral-400">
+                                    <input type="hidden" name="skus[{{ $idx }}][is_active]" value="0">
                                     <input type="checkbox" name="skus[{{ $idx }}][is_active]" value="1" {{ $sku->is_active ? 'checked' : '' }} class="rounded border-neutral-700 text-[#BA805E] focus:ring-0">
                                     <span>Varian Aktif</span>
                                 </label>

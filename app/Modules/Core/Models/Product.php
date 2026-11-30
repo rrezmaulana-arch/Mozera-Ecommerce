@@ -22,12 +22,16 @@ class Product extends Model
         'primary_image',
         'gallery_images',
         'is_active',
+        'is_featured',
+        'size_chart',
     ];
 
     protected $casts = [
         'gallery_images' => 'array',
+        'size_chart' => 'array',
         'is_preorder' => 'boolean',
         'is_active' => 'boolean',
+        'is_featured' => 'boolean',
         'length_cm' => 'integer',
         'preorder_lead_days' => 'integer',
     ];
@@ -54,6 +58,11 @@ class Product extends Model
         return $this->hasMany(Sku::class);
     }
 
+    public function reviews()
+    {
+        return $this->hasMany(\App\Modules\Store\Models\ProductReview::class)->where('is_approved', true)->latest();
+    }
+
     public function getMinPriceAttribute(): int
     {
         return (int) ($this->skus->min('price_idr') ?? 0);
@@ -62,6 +71,17 @@ class Product extends Model
     public function getMaxPriceAttribute(): int
     {
         return (int) ($this->skus->max('price_idr') ?? 0);
+    }
+
+    /** Foto utama + galeri tanpa duplikat, untuk thumbnail halaman produk. */
+    public function getAllImagesAttribute(): array
+    {
+        return collect([$this->primary_image])
+            ->merge($this->gallery_images ?? [])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 }
 

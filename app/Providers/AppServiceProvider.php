@@ -8,7 +8,6 @@ use App\Modules\Crm\Models\FlowRun;
 use App\Modules\Crm\Services\LoyaltyService;
 use App\Modules\Crm\Services\RfmService;
 use App\Modules\Shared\Outbox\DomainEventDispatcher;
-use App\Modules\Wms\Models\PickPack;
 use App\Modules\Wms\Services\StockService;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        // 1. Event: order.created -> Reserve stock in WMS
+        // 1. Event: order.created -> Reserve checkout stock
         DomainEventDispatcher::register('order.created', function (array $payload) {
             $order = Order::with('items')->find($payload['order_id'] ?? null);
             if ($order) {
@@ -39,16 +38,10 @@ class AppServiceProvider extends ServiceProvider
             }
         }, 'wms_reserve_stock');
 
-        // 2. Event: order.paid -> WMS Pick queue + CRM Loyalty points + CRM Post-purchase flow
+        // 2. Event: order.paid -> Loyalty points and post-purchase flow
         DomainEventDispatcher::register('order.paid', function (array $payload) {
             $order = Order::with('items')->find($payload['order_id'] ?? null);
             if ($order) {
-                // WMS Pick queue
-                PickPack::firstOrCreate(
-                    ['order_id' => $order->id],
-                    ['status' => 'pending']
-                );
-
                 // CRM Loyalty points
                 if ($order->customer_id) {
                     app(LoyaltyService::class)->awardPoints(
@@ -74,13 +67,13 @@ class AppServiceProvider extends ServiceProvider
                     }
                 }
             }
-        }, 'crm_wms_order_paid');
+        }, 'crm_order_paid');
 
         // 3. Event: order.cancelled -> Release reserved stock
         DomainEventDispatcher::register('order.cancelled', function (array $payload) {
             $order = Order::find($payload['order_id'] ?? null);
             if ($order) {
-                app(StockService::class)->releaseOrderStock($order);
+                app(StockService::class)->releaseOrderStock($order, restoreFulfilled: true);
             }
         }, 'wms_release_stock');
 

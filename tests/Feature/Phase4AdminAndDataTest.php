@@ -10,10 +10,8 @@ use App\Modules\Core\Models\OrderItem;
 use App\Modules\Core\Models\Product;
 use App\Modules\Core\Models\Sku;
 use App\Modules\Crm\Models\DsrRequest;
-use App\Modules\Wms\Models\Location;
 use App\Modules\Wms\Models\StockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -127,53 +125,76 @@ class Phase4AdminAndDataTest extends TestCase
         $this->assertStringContainsString('Terlalu banyak percobaan login', $errorMsg);
     }
 
-    public function test_wms_inventory_adjustment_creates_audit_log(): void
+    public function test_product_stock_update_preserves_reservations_and_creates_audit_log(): void
     {
-        $warehouse = User::where('role', 'warehouse_staff')->firstOrFail();
-        $location = Location::firstOrFail();
-        $sku = Sku::firstOrFail();
+        $staff = User::where('role', 'store_admin')->firstOrFail();
+        $order = Order::where('order_number', 'ORD-20261115-002')->firstOrFail();
+        $sku = $order->items()->firstOrFail()->sku;
+        $balance = StockBalance::forStore()->where('sku_id', $sku->id)->firstOrFail();
+        $this->assertGreaterThan(0, $balance->reserved_qty);
 
-        $response = $this->actingAs($warehouse)->post(route('admin.wms.inventory.adjust'), [
-            'location_id' => $location->id,
+        $this->actingAs($staff)->get(route('admin.store.products.show', $sku->product_id))->assertOk();
+        $this->patch(route('admin.store.products.stock', $sku->product_id), [
             'sku_id' => $sku->id,
-            'quantity' => 5,
-            'notes' => 'Stock opname penyesuaian fisik',
+            'available_qty' => 5,
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('stock_balances', [
+            'id' => $balance->id,
+            'available_qty' => 5,
+            'reserved_qty' => $balance->reserved_qty,
+            'physical_qty' => 5 + $balance->reserved_qty,
         ]);
-
-        $response->assertSessionHas('success');
-
         $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $warehouse->id,
-            'action' => 'stock.manual_adjust',
-            'entity_type' => 'StockBalance',
+            'user_id' => $staff->id,
+            'action' => 'product.stock_update',
+            'entity_type' => 'Sku',
             'entity_id' => $sku->id,
         ]);
     }
 
-    public function test_crm_loyalty_and_dsr_actions_create_audit_logs(): void
+    public function test_crm_loyalty_is_automatic_and_dsr_actions_create_audit_logs(): void
     {
         $crm = User::where('role', 'crm_marketer')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $channel = Channel::firstOrFail();
+
         $customer = Customer::create([
             'ulid' => (string) Str::ulid(),
             'name' => 'Aisyah Humaira',
             'email' => 'aisyah.test@example.com',
             'phone' => '081299998888',
-            'loyalty_points' => 100,
         ]);
 
-        // Loyalty adjustment
-        $loyaltyResponse = $this->actingAs($crm)->post(route('admin.crm.loyalty.adjust'), [
+        // Manual loyalty adjustment endpoint is removed
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.crm.loyalty.adjust'));
+
+        // Loyalty points are awarded automatically when an order is marked paid
+        $order = Order::create([
+            'ulid' => (string) Str::ulid(),
+            'channel_id' => $channel->id,
             'customer_id' => $customer->id,
-            'points' => 50,
-            'notes' => 'Bonus promo hari ibu',
+            'order_number' => 'ORD-LOYALTY-001',
+            'status' => 'pending_payment',
+            'subtotal_idr' => 350000,
+            'discount_idr' => 0,
+            'shipping_cost_idr' => 0,
+            'grand_total_idr' => 350000,
+            'customer_name' => $customer->name,
+            'customer_phone' => $customer->phone,
+            'customer_email' => $customer->email,
+            'shipping_address' => 'Jl. Kemang No. 1',
         ]);
-        $loyaltyResponse->assertSessionHas('success');
 
-        $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $crm->id,
-            'action' => 'loyalty.manual_adjust',
-            'entity_type' => 'Customer',
-            'entity_id' => $customer->id,
+        $this->actingAs($owner)->post(route('admin.store.orders.update-status', $order->id), [
+            'status' => 'paid',
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('loyalty_ledgers', [
+            'customer_id' => $customer->id,
+            'transaction_type' => 'EARN_PURCHASE',
+            'reference_id' => 'ORD-LOYALTY-001',
+            'points' => 35,
         ]);
 
         // Create DSR Request
@@ -202,26 +223,123 @@ class Phase4AdminAndDataTest extends TestCase
         $this->assertNull($customer->phone);
     }
 
-    public function test_wms_marketplace_import_streaming_processes_csv_and_skips_duplicates(): void
+    public function test_admin_can_manage_storefront_looks_and_series(): void
     {
-        $warehouse = User::where('role', 'warehouse_staff')->firstOrFail();
-        $channel = Channel::where('code', 'shopee')->firstOrFail();
-        $sku = Sku::firstOrFail();
+        $admin = User::where('role', 'store_admin')->firstOrFail();
+        $product = Product::where('is_active', true)->firstOrFail();
 
-        $csvContent = "No. Pesanan,Nomor Referensi SKU,Nama Produk,Jumlah,Total Pembayaran,Username (Pembeli),No. Telepon,No. Resi\n";
-        $csvContent .= "SHOPEE-1001,{$sku->sku_code},Outer Modest,1,289000,Pembeli1,081211112222,SPX001\n";
-        $csvContent .= "SHOPEE-1001,{$sku->sku_code},Outer Modest,1,289000,Pembeli1,081211112222,SPX001\n"; // duplicate order id
+        $this->actingAs($admin)->get(route('admin.store.slides.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.store.looks.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.store.series.index'))->assertOk();
 
-        $file = UploadedFile::fake()->createWithContent('orders.csv', $csvContent);
+        $this->actingAs($admin)->post(route('admin.store.slides.store'), [
+            'eyebrow' => 'Promo Akhir Pekan',
+            'title' => 'Iklan Kampanye Baru',
+            'cta_label' => 'Belanja',
+            'cta_url' => '/collections',
+            'display_mode' => 'contain',
+            'media_path' => '/images/models/model-a-1-front.png',
+            'sort_order' => 1,
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.store.slides.index'));
 
-        $response = $this->actingAs($warehouse)->post(route('admin.wms.import.process'), [
-            'channel_id' => $channel->id,
-            'csv_file' => $file,
+        $resp = $this->actingAs($admin)->post(route('admin.store.looks.store'), [
+            'title' => 'Look Uji Coba',
+            'product_id' => $product->id,
+            'front_image' => '/images/models/model-a-1-front.png',
+            'sort_order' => 5,
+            'is_active' => 1,
+        ]);
+        $resp->assertRedirect(route('admin.store.looks.index'));
+
+        $this->assertDatabaseHas('home_looks', [
+            'title' => 'Look Uji Coba',
+            'product_id' => $product->id,
+            'is_active' => 1,
         ]);
 
-        $response->assertSessionHas('success');
+        $this->get(route('shop.home'))->assertOk()->assertSee('Look Uji Coba');
 
-        // Only 1 order created because 2nd row is a duplicate
-        $this->assertEquals(1, Order::where('order_number', 'SHOPEE-1001')->count());
+        // Admin orders CSV export
+        $export = $this->actingAs($admin)->get(route('admin.store.orders.export'));
+        $export->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $export->headers->get('content-type'));
+
+        // Public waitlist registration on PDP
+        $sku = $product->skus()->where('is_active', true)->firstOrFail();
+        $this->post(route('shop.product.waitlist', $product->slug), [
+            'sku_id' => $sku->id,
+            'name' => 'Nadia Waitlist',
+            'email' => 'nadia.waitlist@example.com',
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('waitlist_entries', [
+            'sku_id' => $sku->id,
+            'email' => 'nadia.waitlist@example.com',
+        ]);
+
+        // Public loyalty balance check requires matching phone (prevents enumeration)
+        $customerWithPoints = \App\Modules\Crm\Models\LoyaltyLedger::with('customer')->firstOrFail()->customer;
+        $this->postJson(route('shop.checkout.loyalty-check'), [
+            'email' => $customerWithPoints->email,
+            'phone' => '089999999999',
+        ])->assertOk()->assertJsonPath('points', 0);
+
+        $this->postJson(route('shop.checkout.loyalty-check'), [
+            'email' => $customerWithPoints->email,
+            'phone' => $customerWithPoints->phone,
+        ])->assertOk()->assertJsonStructure(['points', 'point_value_idr', 'max_discount_idr']);
+
+        // Voucher & Drop toggles
+        $voucher = \App\Modules\Store\Models\Voucher::firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.store.vouchers.toggle', $voucher->id))->assertSessionHas('success');
+        $drop = \App\Modules\Store\Models\Drop::firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.store.drops.toggle', $drop->id))->assertSessionHas('success');
+
+        // Product review submission with height/fit
+        $this->post(route('shop.product.reviews.store', $product->slug), [
+            'customer_name' => 'Rina Uji',
+            'customer_email' => 'rina.uji@example.com',
+            'rating' => 5,
+            'reviewer_height_cm' => 159,
+            'size_worn' => 'All Size',
+            'fit_feedback' => 'pas',
+            'comment' => 'Bahannya dingin dan jatuhnya pas sekali di betis.',
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('product_reviews', [
+            'product_id' => $product->id,
+            'customer_email' => 'rina.uji@example.com',
+            'reviewer_height_cm' => 159,
+        ]);
+
+        // Shipping rate calculation & Free Shipping threshold
+        $this->assertSame(15000, \App\Modules\Store\Services\ShippingRateService::calculate('JNE', 'DKI Jakarta', 300000));
+        $this->assertSame(0, \App\Modules\Store\Services\ShippingRateService::calculate('JNE', 'Papua', 550000));
+
+        // Scheduled commands execute cleanly
+        $this->artisan('orders:expire-pending')->assertSuccessful();
+        $this->artisan('crm:process-flows')->assertSuccessful();
+
+        // Admin review moderation
+        $this->actingAs($admin)->get(route('admin.store.reviews.index'))->assertOk();
+        $review = \App\Modules\Store\Models\ProductReview::where('customer_email', 'rina.uji@example.com')->firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.store.reviews.toggle', $review->id))->assertSessionHas('success');
+        $this->assertFalse($review->fresh()->is_approved);
+
+        // Verified tracking 1-click reorder
+        $paidOrder = Order::where('status', 'paid')->whereHas('items')->firstOrFail();
+        $this->withSession(['tracking_verified_' . $paidOrder->order_number => true])
+            ->post(route('shop.tracking.reorder', $paidOrder->order_number))
+            ->assertRedirect(route('shop.cart'));
+
+        // Odoo ERP Finance/Margin & Orders Kanban view
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $this->actingAs($owner)->get(route('admin.finance.index'))->assertOk()->assertSee('Accounting');
+        $this->actingAs($admin)->get(route('admin.store.orders.index', ['view' => 'kanban']))->assertOk()->assertSee('Menunggu Bayar');
+
+        // SEO tags on catalog & product pages
+        $this->get(route('shop.catalog'))->assertOk()->assertSee('CollectionPage', false)->assertSee('og:title', false);
+        $this->get(route('shop.product', $product->slug))->assertOk()->assertSee('BreadcrumbList', false);
     }
 }

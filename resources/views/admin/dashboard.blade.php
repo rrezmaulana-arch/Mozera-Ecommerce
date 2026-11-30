@@ -1,56 +1,48 @@
 @extends('layouts.admin')
 
-@section('title', 'Command Center — ITSFRIDAY')
-@section('page_title', 'Pusat Kendali Harian (Command Center)')
-@section('page_subtitle', 'Keputusan & Tindakan Operasional Hari Ini')
+@section('title', 'Ringkasan toko — MOZÉRA')
+@section('page_title', 'Ringkasan toko')
+@section('page_subtitle', 'Pesanan, stok, dan pelanggan')
 
 @section('content')
 <div class="space-y-8">
     <!-- Top KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-sm">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Total Nilai Penjualan (GMV)</span>
+        <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-5 shadow-sm">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Nilai penjualan</span>
             <p class="font-bold text-2xl text-white mt-1">{{ \App\Modules\Shared\Money\Money::format($totalGmv) }}</p>
-            <p class="text-[11px] text-emerald-400 mt-1">● Akumulasi pesanan lunas</p>
+            <p class="text-[11px] text-emerald-400 mt-1">Dari pesanan lunas</p>
         </div>
 
-        <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-sm">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Antrean Packing Gudang</span>
+        <a href="{{ route('admin.store.orders.index', ['status' => 'to_prepare']) }}" class="block rounded-xl border border-neutral-800 bg-neutral-900 p-5 hover:border-neutral-600">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Pesanan perlu disiapkan</span>
             <p class="font-bold text-2xl text-amber-400 mt-1">{{ $pendingPackCount }} Pesanan</p>
-            <p class="text-[11px] text-neutral-400 mt-1">Siap dipindai & dipack hari ini</p>
-        </div>
+            <p class="text-[11px] text-neutral-400 mt-1">Pesanan lunas dalam antrean</p>
+        </a>
 
-        <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-sm">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">SKU Stok Menipis (&le; 5)</span>
+        <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-5 shadow-sm">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Varian dengan stok ≤ 5</span>
             <p class="font-bold text-2xl text-rose-400 mt-1">{{ $lowStockCount }} Varian</p>
-            <p class="text-[11px] text-rose-400 mt-1">Perlu keputusan reorder segera</p>
         </div>
 
-        <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-sm">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Total Pelanggan Terdata</span>
+        <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-5 shadow-sm">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-neutral-400">Pelanggan</span>
             <p class="font-bold text-2xl text-white mt-1">{{ $customersCount }} Orang</p>
-            <p class="text-[11px] text-neutral-400 mt-1">Aset CRM beridentitas & consent</p>
         </div>
     </div>
 
     <!-- DAILY DECISIONS QUEUE FOR OWNER (PRD Section 1 & 8) -->
-    <div class="bg-neutral-900 border border-brand-500/30 rounded-3xl p-6 shadow-xl space-y-4">
+    <div class="bg-neutral-900 border border-brand-500/30 rounded-xl p-6 space-y-4">
         <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <span class="w-3 h-3 rounded-full bg-brand-500 animate-ping"></span>
-                <div>
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-white">Antrean Keputusan Harian Pemilik (Daily Action Items)</h2>
-                    <p class="text-xs text-neutral-400">Tindakan mendesak yang membutuhkan persetujuan atau keputusan Anda hari ini.</p>
-                </div>
-            </div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">Perlu ditangani</h2>
             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-500/20 text-brand-300 border border-brand-500/40">
-                {{ $actionItems->count() }} Perlu Keputusan
+                {{ $actionItems->count() }} tugas
             </span>
         </div>
 
         @if($actionItems->isEmpty())
             <div class="py-8 text-center text-xs text-neutral-500 border border-neutral-800 rounded-2xl bg-neutral-950/50">
-                Semua keputusan harian telah diselesaikan! Operasional berjalan lancar tanpa hambatan.
+                Belum ada tindakan tertunda.
             </div>
         @else
             <div class="space-y-3">
@@ -96,7 +88,7 @@
     <!-- Multi-Channel & RFM Segmentation Breakdown -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <!-- Channel Performance (Col 6) -->
-        <div class="lg:col-span-6 bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="lg:col-span-6 bg-neutral-900 border border-neutral-800 rounded-xl p-6 shadow-sm space-y-4">
             <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Distribusi Penjualan per Kanal</h3>
             <div class="space-y-3">
                 @foreach($channelStats as $ch)
@@ -115,7 +107,7 @@
         </div>
 
         <!-- RFM Segments Summary (Col 6) -->
-        <div class="lg:col-span-6 bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm space-y-4">
+        <div class="lg:col-span-6 bg-neutral-900 border border-neutral-800 rounded-xl p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Segmentasi Retensi CRM (RFM)</h3>
                 <a href="{{ route('admin.crm.segments') }}" class="text-[11px] text-brand-300 hover:underline">Kelola &rarr;</a>
@@ -146,7 +138,7 @@
     </div>
 
     <!-- Recent Orders Table -->
-    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-sm space-y-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 shadow-sm space-y-4">
         <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Pesanan Terkini Semua Kanal</h3>
             <a href="{{ route('admin.store.orders.index') }}" class="text-[11px] text-brand-300 hover:underline">Semua Pesanan &rarr;</a>
@@ -179,9 +171,7 @@
                             </td>
                             <td class="py-3 px-3 font-semibold text-white">{{ \App\Modules\Shared\Money\Money::format($ord->grand_total_idr) }}</td>
                             <td class="py-3 px-3">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ord->status === 'paid' ? 'bg-blue-950 text-blue-300 border border-blue-800' : ($ord->status === 'delivered' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-neutral-800 text-neutral-300') }}">
-                                    {{ ucfirst($ord->status) }}
-                                </span>
+                                <x-admin.status-pill type="order" :status="$ord->status" />
                             </td>
                             <td class="py-3 px-3 text-neutral-500 text-[11px]">{{ $ord->created_at->diffForHumans() }}</td>
                             <td class="py-3 px-3 text-right">

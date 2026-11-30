@@ -3,37 +3,37 @@
 @section('title', 'Pembayaran Pesanan #' . $order->order_number . ' — MOZÉRA')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <!-- Header -->
-    <div class="text-center mb-8">
-        <span class="text-xs uppercase tracking-widest text-brand-700 font-bold">Gerbang Pembayaran Aman</span>
-        <h1 class="font-serif text-3xl font-bold text-neutral-900 mt-1">Selesaikan Pembayaran Anda</h1>
-        <p class="text-xs text-neutral-500 mt-1">Nomor Pesanan: <strong class="text-neutral-800">{{ $order->order_number }}</strong></p>
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+    <!-- Editorial Header -->
+    <div class="text-center mb-8 space-y-2">
+        <span class="text-[10px] uppercase tracking-[0.28em] text-[#8A4F35] font-semibold block">Gerbang Pembayaran Aman</span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-medium text-neutral-950 tracking-tight">Pembayaran Pesanan</h1>
+        <p class="text-xs text-neutral-500">Nomor Pesanan: <strong class="font-mono text-neutral-900">{{ $order->order_number }}</strong></p>
     </div>
 
     <!-- Payment Container -->
-    <div class="bg-white rounded-3xl border border-neutral-200/90 shadow-xl overflow-hidden">
+    <div class="bg-white border border-[#E6DDD0] overflow-hidden">
 
         <!-- Top Status Bar -->
-        <div class="bg-neutral-900 text-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="bg-[#161311] text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <p class="text-xs text-neutral-400">Total yang harus dibayar:</p>
-                <p class="font-serif text-3xl font-bold text-brand-300">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-neutral-400">Total yang Harus Dibayar</p>
+                <p class="font-sans tabular-nums text-2xl sm:text-3xl font-semibold text-[#E8CCB3] mt-1">
                     {{ \App\Modules\Shared\Money\Money::format($order->grand_total_idr) }}
                 </p>
             </div>
-            <div class="text-right">
+            <div class="sm:text-right">
                 @if($order->status === 'pending_payment')
-                    <span class="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+                    <span class="inline-block text-[10px] uppercase tracking-[0.18em] px-3 py-1 bg-amber-500/15 text-amber-200 border border-amber-400/30 font-semibold">
                         Menunggu Pembayaran
                     </span>
-                    <p class="text-[10px] text-neutral-400 mt-1">Stok direservasi aman di gudang</p>
-                @elseif($order->status === 'paid')
-                    <span class="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">
+                    <p class="text-[10px] text-neutral-400 mt-1.5">Simpan nomor pesanan untuk pelacakan</p>
+                @elseif($order->paid_at && $order->status !== 'cancelled')
+                    <span class="inline-block text-[10px] uppercase tracking-[0.18em] px-3 py-1 bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 font-semibold">
                         ✓ Pembayaran Diterima
                     </span>
                 @elseif($order->status === 'cancelled')
-                    <span class="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 font-semibold">
+                    <span class="inline-block text-[10px] uppercase tracking-[0.18em] px-3 py-1 bg-rose-500/15 text-rose-200 border border-rose-400/30 font-semibold">
                         Pesanan Dibatalkan
                     </span>
                 @endif
@@ -44,39 +44,35 @@
 
             {{-- Error from Midtrans gateway --}}
             @if(!empty($snapError))
-            <div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-700 flex items-start gap-3">
-                <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 3a9 9 0 110 18A9 9 0 0112 3z"/></svg>
+            <div class="p-4 border-l-2 border-rose-700 bg-rose-50 text-xs sm:text-sm text-rose-900 flex items-start gap-3">
+                <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 3a9 9 0 110 18A9 9 0 0112 3z"/></svg>
                 <span>{{ $snapError }}</span>
             </div>
             @endif
 
             {{-- Already Paid --}}
-            @if($order->status === 'paid')
+            @if($order->paid_at && $order->status !== 'cancelled')
             <div class="text-center py-8 space-y-4">
-                <div class="w-20 h-20 mx-auto rounded-full bg-emerald-100 flex items-center justify-center">
-                    <svg class="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                </div>
+                <span class="text-[10px] uppercase tracking-[0.26em] font-semibold text-emerald-800 block">Konfirmasi Lunas</span>
                 <div>
-                    <p class="font-serif text-xl font-bold text-neutral-900">Pembayaran Berhasil!</p>
-                    <p class="text-sm text-neutral-500 mt-1">Pesanan Anda sedang diproses oleh tim gudang kami.</p>
+                    <p class="font-serif text-2xl font-medium text-neutral-950">Pembayaran Berhasil</p>
+                    <p class="text-xs sm:text-sm text-neutral-600 font-light mt-1">Pesanan Anda sedang disiapkan oleh tim butik MOZÉRA.</p>
                 </div>
-                <a href="{{ route('shop.tracking') }}" class="inline-block px-6 py-3 bg-neutral-900 text-white rounded-2xl text-sm font-bold hover:bg-neutral-700 transition-all">
-                    Lacak Pesanan →
+                <a href="{{ route('shop.tracking') }}" class="inline-block px-8 py-3.5 bg-neutral-950 hover:bg-[#BA805E] text-white text-[11px] uppercase tracking-[0.2em] font-semibold transition-colors">
+                    Lacak Pesanan &rarr;
                 </a>
             </div>
 
             {{-- Cancelled --}}
             @elseif($order->status === 'cancelled')
             <div class="text-center py-8 space-y-4">
-                <div class="w-20 h-20 mx-auto rounded-full bg-red-50 flex items-center justify-center">
-                    <svg class="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </div>
+                <span class="text-[10px] uppercase tracking-[0.26em] font-semibold text-rose-700 block">Dibatalkan</span>
                 <div>
-                    <p class="font-serif text-xl font-bold text-neutral-900">Pesanan Dibatalkan</p>
-                    <p class="text-sm text-neutral-500 mt-1">Reservasi stok telah dilepaskan. Silakan belanja kembali.</p>
+                    <p class="font-serif text-2xl font-medium text-neutral-950">Pesanan Dibatalkan</p>
+                    <p class="text-xs sm:text-sm text-neutral-600 font-light mt-1">Reservasi stok telah dilepaskan. Silakan lanjutkan belanja Anda.</p>
                 </div>
-                <a href="{{ route('shop.home') }}" class="inline-block px-6 py-3 bg-brand-600 text-white rounded-2xl text-sm font-bold hover:bg-brand-700 transition-all">
-                    Kembali Belanja →
+                <a href="{{ route('shop.catalog') }}" class="inline-block px-8 py-3.5 bg-neutral-950 hover:bg-[#BA805E] text-white text-[11px] uppercase tracking-[0.2em] font-semibold transition-colors">
+                    Kembali ke Koleksi &rarr;
                 </a>
             </div>
 
@@ -86,52 +82,35 @@
                 {{-- Midtrans Snap Button --}}
                 @if(!empty($snapToken))
                 <div class="space-y-4">
-                    <div class="rounded-2xl bg-neutral-50 border border-neutral-200 p-5 space-y-3">
-                        <p class="text-xs font-bold uppercase tracking-wider text-neutral-700">Metode Pembayaran Tersedia</p>
-                        <div class="flex flex-wrap gap-2 text-[11px] text-neutral-500">
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">QRIS</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">BCA Virtual Account</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">Mandiri VA</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">BNI VA</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">BRI VA</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">GoPay</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">OVO</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">ShopeePay</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">Kartu Kredit</span>
-                            <span class="px-2 py-1 bg-white border border-neutral-200 rounded-lg">Alfamart / Indomaret</span>
-                        </div>
-                    </div>
-
-                    <!-- Midtrans Snap CTA -->
+                    <p class="text-xs sm:text-sm text-neutral-600 font-light">Pilih metode pembayaran (QRIS, Virtual Account, E-Wallet, atau Kartu) melalui Midtrans.</p>
                     <button id="snap-pay-btn"
-                        class="w-full py-4 bg-neutral-900 hover:bg-neutral-700 active:scale-95 text-white rounded-2xl font-bold text-sm uppercase tracking-widest shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-3">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                        Bayar Sekarang via Midtrans
+                        class="w-full py-4 bg-neutral-950 hover:bg-[#BA805E] text-white font-semibold text-[11px] uppercase tracking-[0.22em] transition-colors flex items-center justify-center gap-3 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Bayar Sekarang via Midtrans</span>
                     </button>
 
-                    <p class="text-center text-[11px] text-neutral-400">
-                        🔒 Transaksi dienkripsi & dijamin aman oleh Midtrans (Gojek Group)
+                    <p class="text-center text-[11px] text-neutral-500">
+                        Transaksi dienkripsi dan diproses secara aman oleh Midtrans.
                     </p>
                 </div>
                 @endif
 
                 {{-- Local / Testing Simulator --}}
                 @if(app()->environment(['local', 'testing']))
-                <div class="pt-4 border-t border-dashed border-neutral-200 space-y-3">
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-500 text-center">⚙️ Simulator (Dev / Sandbox Only)</p>
+                <div class="pt-5 border-t border-dashed border-[#DFD2C0] space-y-3">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 text-center">Simulator Pembayaran (Local / Sandbox Only)</p>
 
                     <form action="{{ route('shop.order.payment.simulate', $order->ulid) }}" method="POST">
                         @csrf
                         <input type="hidden" name="payment_method" value="qris">
-                        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            Simulasikan Pembayaran Berhasil
+                        <button type="submit" class="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-[11px] uppercase tracking-[0.18em] transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                            <span>Simulasikan Pembayaran Berhasil</span>
                         </button>
                     </form>
 
                     <form action="{{ route('shop.order.payment.expire', $order->ulid) }}" method="POST">
                         @csrf
-                        <button type="submit" onclick="return confirm('Batalkan pesanan ini?')" class="w-full py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 rounded-xl font-medium text-xs transition-all">
+                        <button type="submit" onclick="return confirm('Batalkan pesanan ini?')" class="w-full py-2.5 border border-[#D8CEBF] bg-[#FAF9F6] hover:bg-neutral-100 text-neutral-700 font-medium text-xs transition-colors cursor-pointer">
                             Simulasikan Kedaluwarsa / Batalkan
                         </button>
                     </form>
@@ -141,27 +120,27 @@
             @endif
 
             <!-- Order Summary -->
-            <div class="border-t border-neutral-100 pt-6 space-y-2 text-sm">
-                <p class="text-xs font-bold uppercase tracking-wider text-neutral-500 mb-3">Ringkasan Pesanan</p>
+            <div class="border-t border-[#E6DDD0] pt-6 space-y-2.5 text-xs sm:text-sm">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.22em] text-neutral-500 mb-3">Ringkasan Pesanan</p>
                 @foreach($order->items as $item)
-                <div class="flex justify-between text-neutral-700">
-                    <span class="truncate max-w-xs">{{ $item->product_name }} <span class="text-neutral-400">({{ $item->variant_name }}) ×{{ $item->quantity }}</span></span>
-                    <span class="ml-4 font-medium shrink-0">{{ \App\Modules\Shared\Money\Money::format($item->subtotal_idr) }}</span>
+                <div class="flex justify-between text-neutral-700 gap-4">
+                    <span class="truncate">{{ $item->product_name }} <span class="text-neutral-500">({{ $item->variant_name }}) ×{{ $item->quantity }}</span></span>
+                    <span class="font-medium tabular-nums shrink-0">{{ \App\Modules\Shared\Money\Money::format($item->subtotal_idr) }}</span>
                 </div>
                 @endforeach
                 @if($order->discount_idr > 0)
-                <div class="flex justify-between text-emerald-600">
+                <div class="flex justify-between text-emerald-700">
                     <span>Diskon Voucher</span>
-                    <span>−{{ \App\Modules\Shared\Money\Money::format($order->discount_idr) }}</span>
+                    <span class="tabular-nums">−{{ \App\Modules\Shared\Money\Money::format($order->discount_idr) }}</span>
                 </div>
                 @endif
                 <div class="flex justify-between text-neutral-500 text-xs">
                     <span>Ongkos Kirim ({{ $order->shipping_courier }})</span>
-                    <span>{{ \App\Modules\Shared\Money\Money::format($order->shipping_cost_idr) }}</span>
+                    <span class="tabular-nums">{{ \App\Modules\Shared\Money\Money::format($order->shipping_cost_idr) }}</span>
                 </div>
-                <div class="flex justify-between font-bold text-neutral-900 border-t border-neutral-100 pt-2 mt-2">
+                <div class="flex justify-between font-semibold text-neutral-950 border-t border-[#E6DDD0] pt-3 mt-2">
                     <span>Total</span>
-                    <span>{{ \App\Modules\Shared\Money\Money::format($order->grand_total_idr) }}</span>
+                    <span class="tabular-nums">{{ \App\Modules\Shared\Money\Money::format($order->grand_total_idr) }}</span>
                 </div>
             </div>
 
@@ -175,21 +154,17 @@
 <script>
     document.getElementById('snap-pay-btn').addEventListener('click', function () {
         window.snap.pay('{{ $snapToken }}', {
-            onSuccess: function(result) {
-                // Payment success — redirect to tracking page
+            onSuccess: function() {
                 window.location.href = "{{ route('shop.tracking') }}";
             },
-            onPending: function(result) {
-                // Payment pending (VA / QR generated) — reload to show pending state
+            onPending: function() {
                 window.location.reload();
             },
-            onError: function(result) {
-                alert('Pembayaran gagal. Silakan coba lagi atau hubungi CS kami.');
+            onError: function() {
+                alert('Pembayaran gagal. Silakan coba lagi atau hubungi tim kami.');
                 window.location.reload();
             },
-            onClose: function() {
-                // User closed the Snap popup without paying — do nothing
-            }
+            onClose: function() {}
         });
     });
 </script>

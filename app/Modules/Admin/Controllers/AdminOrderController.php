@@ -10,10 +10,68 @@ use App\Modules\Shared\Audit\AuditLogger;
 use App\Modules\Shared\Outbox\DomainEventDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminOrderController extends Controller
 {
     public function index(Request $request)
+    {
+        $viewMode = $request->query('view') === 'kanban' ? 'kanban' : 'list';
+        $channels = Channel::where('is_active', true)->get();
+
+        if ($viewMode === 'kanban') {
+            $allOrders = $this->filteredQuery($request)->latest()->limit(100)->get();
+            $kanbanColumns = [
+                'pending_payment' => ['label' => 'Menunggu Bayar', 'items' => $allOrders->where('status', 'pending_payment')],
+                'prepare' => ['label' => 'Lunas & Disiapkan', 'items' => $allOrders->whereIn('status', ['paid', 'picking'])],
+                'packed' => ['label' => 'Siap Dikirim', 'items' => $allOrders->where('status', 'packed')],
+                'shipped' => ['label' => 'Dalam Pengiriman', 'items' => $allOrders->where('status', 'shipped')],
+                'done' => ['label' => 'Terkirim / Selesai', 'items' => $allOrders->whereIn('status', ['delivered', 'completed'])],
+            ];
+            $orders = null;
+
+            return view('admin.store.orders.index', compact('orders', 'channels', 'viewMode', 'kanbanColumns'));
+        }
+
+        $orders = $this->filteredQuery($request)->latest()->paginate(15)->withQueryString();
+        $kanbanColumns = [];
+
+        return view('admin.store.orders.index', compact('orders', 'channels', 'viewMode', 'kanbanColumns'));
+    }
+
+    public function export(Request $request)
+    {
+        $orders = $this->filteredQuery($request)->latest()->limit(5000)->get();
+        $filename = 'pesanan-mozera-' . date('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Nomor Pesanan', 'Tanggal', 'Kanal', 'Pelanggan', 'Email', 'Kota', 'Jumlah Item', 'Total (IDR)', 'Status']);
+
+            foreach ($orders as $ord) {
+                fputcsv($out, [
+                    $this->safeCsvCell($ord->order_number),
+                    $ord->created_at->format('Y-m-d H:i'),
+                    $this->safeCsvCell($ord->channel?->name ?? '-'),
+                    $this->safeCsvCell($ord->customer_name),
+                    $this->safeCsvCell($ord->customer_email),
+                    $this->safeCsvCell($ord->shipping_city ?? '-'),
+                    $ord->items->sum('quantity'),
+                    $ord->grand_total_idr,
+                    $this->safeCsvCell($ord->statusLabel()),
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function safeCsvCell(string $value): string
+    {
+        return preg_match('/^[=+\-@\t\r]/', $value) ? "'" . $value : $value;
+    }
+
+    private function filteredQuery(Request $request)
     {
         $query = Order::with(['channel', 'customer', 'items']);
 
@@ -21,7 +79,9 @@ class AdminOrderController extends Controller
             $query->where('channel_id', $request->channel_id);
         }
 
-        if ($request->filled('status')) {
+        if ($request->status === 'to_prepare') {
+            $query->whereIn('status', ['paid', 'picking']);
+        } elseif ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
@@ -34,94 +94,81 @@ class AdminOrderController extends Controller
             });
         }
 
-        $orders = $query->latest()->paginate(15);
-        $channels = Channel::where('is_active', true)->get();
-
-        return view('admin.store.orders.index', compact('orders', 'channels'));
+        return $query;
     }
 
     public function show(int $id)
     {
         $order = Order::with(['channel', 'customer', 'items.sku', 'payments', 'shipments'])->findOrFail($id);
-        return view('admin.store.orders.show', compact('order'));
+        $chatter = DB::table('audit_logs')
+            ->leftJoin('users', 'users.id', '=', 'audit_logs.user_id')
+            ->where('audit_logs.entity_type', 'Order')
+            ->where('audit_logs.entity_id', $order->id)
+            ->orderByDesc('audit_logs.created_at')
+            ->limit(20)
+            ->get(['audit_logs.*', 'users.name as actor_name']);
+
+        return view('admin.store.orders.show', compact('order', 'chatter'));
     }
 
     public function updateStatus(Request $request, int $id)
     {
-        $request->validate([
-            'status' => 'required|in:pending_payment,paid,picking,packed,shipped,delivered,completed,cancelled,refunded',
-            'tracking_number' => 'nullable|string|max:100',
+        $data = $request->validate([
+            'status' => ['required', Rule::in(array_keys(Order::STATUS_LABELS))],
+            'tracking_number' => 'required_if:status,shipped|nullable|string|max:100',
             'courier_name' => 'nullable|string|max:50',
         ]);
 
-        $order = Order::findOrFail($id);
-        $oldStatus = $order->status;
-        $newStatus = $request->status;
+        return DB::transaction(function () use ($data, $id) {
+            $order = Order::query()->lockForUpdate()->findOrFail($id);
+            $oldStatus = $order->status;
+            $newStatus = $data['status'];
 
-        if ($oldStatus === $newStatus) {
-            return back()->with('info', "Status pesanan sudah {$oldStatus}.");
-        }
+            if ($oldStatus === $newStatus) {
+                return back()->with('info', 'Status pesanan sudah ' . $order->statusLabel() . '.');
+            }
 
-        // State Machine validation
-        $allowedTransitions = [
-            'pending_payment' => ['paid', 'cancelled'],
-            'paid' => ['picking', 'cancelled', 'refunded'],
-            'picking' => ['packed', 'cancelled'],
-            'packed' => ['shipped', 'cancelled'],
-            'shipped' => ['delivered'],
-            'delivered' => ['completed', 'returned'],
-            'completed' => ['returned'],
-            'cancelled' => [],
-            'refunded' => [],
-            'returned' => [],
-        ];
+            if (! in_array($newStatus, $order->nextStatuses(), true)) {
+                return back()->with('error', 'Perubahan status tersebut tidak diizinkan.');
+            }
 
-        if (! in_array($newStatus, $allowedTransitions[$oldStatus] ?? [], true)) {
-            return back()->with('error', "Perubahan status dari '{$oldStatus}' langsung ke '{$newStatus}' tidak diizinkan oleh sistem.");
-        }
-
-        DB::transaction(function () use ($order, $request, $oldStatus, $newStatus) {
             $order->status = $newStatus;
-
-            if ($newStatus === 'paid' && !$order->paid_at) {
-                $order->paid_at = now();
-                DomainEventDispatcher::publish('order.paid', ['order_id' => $order->id, 'order_number' => $order->order_number]);
+            if ($newStatus === 'paid') {
+                $order->paid_at ??= now();
             } elseif ($newStatus === 'cancelled') {
                 $order->cancelled_at = now();
-                DomainEventDispatcher::publish('order.cancelled', ['order_id' => $order->id, 'order_number' => $order->order_number]);
-            } elseif ($newStatus === 'packed') {
-                DomainEventDispatcher::publish('order.packed', ['order_id' => $order->id, 'order_number' => $order->order_number]);
             }
-
             $order->save();
 
-            if ($request->filled('tracking_number')) {
-                Shipment::updateOrCreate(
-                    ['order_id' => $order->id],
-                    [
-                        'courier_name' => $request->courier_name ?? $order->shipping_courier ?? 'JNE',
-                        'tracking_number' => trim($request->tracking_number),
-                        'status' => 'in_transit',
-                        'shipped_at' => now(),
-                    ]
-                );
+            if ($newStatus === 'paid') {
+                $order->payments()->where('status', 'pending')->update(['status' => 'paid', 'paid_at' => $order->paid_at]);
+            } elseif ($newStatus === 'cancelled') {
+                $order->payments()->where('status', 'pending')->update(['status' => 'expired']);
+            } elseif ($newStatus === 'shipped') {
+                Shipment::updateOrCreate(['order_id' => $order->id], [
+                    'courier_name' => $data['courier_name'] ?? $order->shipping_courier ?? 'JNE',
+                    'tracking_number' => trim($data['tracking_number']),
+                    'status' => 'in_transit',
+                    'shipped_at' => now(),
+                ]);
+            } elseif ($newStatus === 'delivered') {
+                $order->shipments()->update(['status' => 'delivered', 'delivered_at' => now()]);
             }
 
-            // Audit Logger
-            AuditLogger::log(
-                action: 'order.status_update',
-                entityType: 'Order',
-                entityId: $order->id,
-                oldValues: ['status' => $oldStatus],
-                newValues: [
-                    'status' => $newStatus,
-                    'tracking_number' => $request->tracking_number,
-                    'courier_name' => $request->courier_name,
-                ],
-                userId: auth()->id()
-            );
-        });
+            if (in_array($newStatus, ['paid', 'packed', 'cancelled'], true)) {
+                DomainEventDispatcher::publish("order.{$newStatus}", [
+                    'order_id' => $order->id,
+                    'order_number' => $order->order_number,
+                ]);
+            }
 
-        return back()->with('success', "Status order #{$order->order_number} berhasil diubah dari {$oldStatus} ke {$newStatus}.");
+            AuditLogger::log('order.status_update', 'Order', $order->id, ['status' => $oldStatus], [
+                'status' => $newStatus,
+                'tracking_number' => $data['tracking_number'] ?? null,
+                'courier_name' => $data['courier_name'] ?? null,
+            ]);
+
+            return back()->with('success', "Pesanan #{$order->order_number}: {$order->statusLabel()}.");
+        });
     }
 }

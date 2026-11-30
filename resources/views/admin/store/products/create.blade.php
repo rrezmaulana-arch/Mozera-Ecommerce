@@ -7,8 +7,15 @@
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
     <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <form action="{{ route('admin.store.products.store') }}" method="POST" class="space-y-6 text-xs">
+        <form action="{{ route('admin.store.products.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6 text-xs">
             @csrf
+
+            @if($errors->any())
+                <div class="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-rose-300">
+                    <p class="font-semibold">Periksa kembali isian berikut:</p>
+                    <ul class="mt-1 list-disc pl-5">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+                </div>
+            @endif
 
             <div class="space-y-4">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-brand-300 border-b border-neutral-800 pb-2">Informasi Produk Utama</h3>
@@ -50,11 +57,6 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">URL Foto Produk Utama</label>
-                    <input type="url" name="primary_image" placeholder="https://..." class="w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-white focus:outline-none">
-                </div>
-
-                <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Deskripsi Lengkap</label>
                     <textarea name="description" rows="3" class="w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-white focus:outline-none" placeholder="Deskripsikan keunggulan dan siluet busana ini..."></textarea>
                 </div>
@@ -75,6 +77,14 @@
                         <span class="text-neutral-400">hari kerja</span>
                     </div>
                 </div>
+            </div>
+
+            <div class="pt-4 border-t border-neutral-800">
+                @include('admin.store.products._media')
+            </div>
+
+            <div class="pt-4 border-t border-neutral-800">
+                @include('admin.store.products._size_chart')
             </div>
 
             <!-- Initial SKU Variant (PRD Section 5 & 6) -->

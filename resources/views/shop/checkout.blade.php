@@ -28,15 +28,36 @@
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1">Nomor WhatsApp / HP *</label>
-                            <input type="tel" name="customer_phone" value="{{ old('customer_phone') }}" required placeholder="08123456789" class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
+                            <input type="tel" id="checkout-phone" name="customer_phone" value="{{ old('customer_phone') }}" required placeholder="08123456789" onblur="checkLoyaltyBalance()" class="w-full px-3.5 py-2.5 bg-white border border-[#D8CEBF] focus:border-neutral-950 focus:outline-none">
                         </div>
                     </div>
 
                     <div class="text-xs">
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1">Alamat Email (Kunci Pelacakan Mandiri) *</label>
-                        <input type="email" name="customer_email" value="{{ old('customer_email') }}" required placeholder="aulia@example.com" class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
-                        <p class="text-[10px] text-neutral-400 mt-1">Status pembayaran, resi pengiriman, dan akses portal retur akan dikirimkan ke email ini.</p>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1">Alamat Email (Kunci Pelacakan &amp; Poin Loyalitas) *</label>
+                        <div class="flex gap-2">
+                            <input type="email" id="checkout-email" name="customer_email" value="{{ old('customer_email') }}" required placeholder="aulia@example.com" onblur="checkLoyaltyBalance()" class="flex-1 px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
+                            <button type="button" onclick="checkLoyaltyBalance()" class="shrink-0 px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white hover:border-neutral-900 text-[11px] font-semibold text-neutral-800 transition-colors cursor-pointer">
+                                Cek Poin
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-neutral-400 mt-1">Gunakan email ini untuk melacak pesanan, retur, dan menukar poin loyalitas.</p>
                     </div>
+
+                    <!-- Loyalty Point Redemption Box (Shown when email has points > 0) -->
+                    <div id="loyalty-box" class="hidden rounded-2xl border border-[#E5D5C3] bg-[#FAF6F0] p-4 text-xs space-y-2">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" id="use-loyalty-checkbox" name="use_loyalty_points" value="1" onchange="recalculateTotal()" class="mt-0.5 rounded border-neutral-400 text-[#BA805E] focus:ring-[#BA805E]">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-neutral-900 block">
+                                    Tukar Poin Loyalitas (<span id="loyalty-points-text">0</span> poin)
+                                </span>
+                                <span class="text-[11px] text-[#8A4F35] block" id="loyalty-value-text">
+                                    Hemat hingga Rp 0 (1 poin = Rp 1.000, maks. 50% subtotal)
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                    <p id="loyalty-empty-msg" class="hidden text-[11px] text-neutral-500"></p>
 
                     <!-- Consent Checkbox (UU PDP Compliance) -->
                     <div class="pt-2">
@@ -62,33 +83,33 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                         <div>
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1">Kota / Kabupaten *</label>
-                            <input type="text" name="shipping_city" value="{{ old('shipping_city', 'Surabaya') }}" required class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
+                            <input type="text" name="shipping_city" value="{{ old('shipping_city') }}" required class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1">Provinsi *</label>
-                            <input type="text" name="shipping_province" value="{{ old('shipping_province', 'Jawa Timur') }}" required class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
+                            <input type="text" id="shipping-province" name="shipping_province" value="{{ old('shipping_province') }}" required placeholder="Contoh: DKI Jakarta, Jawa Timur, Bali" oninput="recalculateShippingByProvince()" class="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl focus:ring-1 focus:ring-neutral-900">
                         </div>
                     </div>
 
                     <!-- Courier Selector -->
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-2">Pilih Kurir Ekspedisi *</label>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-neutral-600">Pilih Kurir Ekspedisi *</label>
+                            @if($cart->total >= ($freeShippingThreshold ?? 500000))
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Gratis Ongkir Aktif</span>
+                            @endif
+                        </div>
                         <div class="grid grid-cols-3 gap-3">
-                            <label class="p-3 rounded-xl border border-neutral-300 text-center cursor-pointer hover:border-neutral-900 has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-900 has-[:checked]:text-white transition-all text-xs">
-                                <input type="radio" name="shipping_courier" value="JNE" checked class="sr-only" onchange="updateShipping(15000)">
-                                <p class="font-bold">JNE Reguler</p>
-                                <p class="text-[10px] opacity-80 mt-0.5">Rp 15.000 (2-3 hari)</p>
-                            </label>
-                            <label class="p-3 rounded-xl border border-neutral-300 text-center cursor-pointer hover:border-neutral-900 has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-900 has-[:checked]:text-white transition-all text-xs">
-                                <input type="radio" name="shipping_courier" value="SiCepat" class="sr-only" onchange="updateShipping(18000)">
-                                <p class="font-bold">SiCepat BEST</p>
-                                <p class="text-[10px] opacity-80 mt-0.5">Rp 18.000 (1-2 hari)</p>
-                            </label>
-                            <label class="p-3 rounded-xl border border-neutral-300 text-center cursor-pointer hover:border-neutral-900 has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-900 has-[:checked]:text-white transition-all text-xs">
-                                <input type="radio" name="shipping_courier" value="J&T" class="sr-only" onchange="updateShipping(16000)">
-                                <p class="font-bold">J&T Express</p>
-                                <p class="text-[10px] opacity-80 mt-0.5">Rp 16.000 (2-3 hari)</p>
-                            </label>
+                            @foreach($courierRates as $courier => $rate)
+                                <label class="cursor-pointer rounded-lg border border-neutral-300 p-3 text-center text-xs hover:border-neutral-900 has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-900 has-[:checked]:text-white">
+                                    <input type="radio" name="shipping_courier" value="{{ $courier }}" @checked(old('shipping_courier', 'JNE') === $courier)
+                                        class="sr-only" onchange="recalculateShippingByProvince()">
+                                    <span class="block font-bold">{{ $courier }}</span>
+                                    <span class="mt-1 block opacity-80" data-courier-rate="{{ $courier }}">
+                                        {{ $rate === 0 ? 'GRATIS' : \App\Modules\Shared\Money\Money::format($rate) }}
+                                    </span>
+                                </label>
+                            @endforeach
                         </div>
                     </div>
                 </div>
@@ -125,6 +146,10 @@
                                 <span class="font-semibold">- {{ \App\Modules\Shared\Money\Money::format($discountIdr) }}</span>
                             </div>
                         @endif
+                        <div id="loyalty-discount-row" class="hidden flex justify-between text-[#8A4F35]">
+                            <span>Tukar Poin Loyalitas</span>
+                            <span id="loyalty-discount-display" class="font-semibold">- Rp 0</span>
+                        </div>
                         <div class="flex justify-between text-neutral-600">
                             <span>Ongkos Kirim</span>
                             <span id="shipping-display" class="font-semibold text-neutral-900">{{ \App\Modules\Shared\Money\Money::format($shippingCostIdr) }}</span>
@@ -138,13 +163,13 @@
                         </span>
                     </div>
 
-                    <button type="submit" class="w-full py-4 bg-neutral-900 hover:bg-neutral-800 text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg hover:shadow-xl transition-all">
-                        Buat Pesanan & Bayar &rarr;
+                    <button type="submit" class="w-full py-4 bg-neutral-950 hover:bg-[#BA805E] text-white font-bold text-xs uppercase tracking-[0.18em] transition-colors cursor-pointer">
+                        Buat Pesanan &amp; Bayar &rarr;
                     </button>
 
                     <div class="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-[10px] text-neutral-500 space-y-1">
                         <p class="font-semibold text-neutral-700">Prinsip Keamanan Stok:</p>
-                        <p>Begitu Anda menekan tombol di atas, stok barang Anda akan <strong>direservasi secara atomik di sistem gudang</strong> selama 60 menit.</p>
+                        <p>Stok disisihkan setelah pesanan dibuat. Simpan nomor pesanan untuk mengecek status pembayaran.</p>
                     </div>
                 </div>
             </div>
@@ -154,12 +179,99 @@
 
 <script>
     const subtotal = {{ $cart->total }};
-    const discount = {{ $discountIdr }};
+    const voucherDiscount = {{ $discountIdr }};
+    const freeShipThreshold = {{ $freeShippingThreshold ?? 500000 }};
+    const baseCourierRates = @json(\App\Modules\Store\Services\ShippingRateService::BASE_RATES);
+    let currentShipping = {{ $shippingCostIdr }};
+    let availableLoyaltyDiscount = 0;
 
-    function updateShipping(cost) {
-        document.getElementById('shipping-display').innerText = 'Rp ' + cost.toLocaleString('id-ID');
-        const grandTotal = Math.max(0, subtotal - discount + cost);
+    function getZoneSurcharge(prov) {
+        const p = (prov || '').toLowerCase().trim();
+        if (!p || p.includes('jakarta') || p.includes('banten') || p.includes('jawa barat')) return 0;
+        if (p.includes('jawa') || p.includes('yogyakarta') || p.includes('diy')) return 5000;
+        if (p.includes('bali') || p.includes('sumatera') || p.includes('lampung') || p.includes('riau') || p.includes('jambi') || p.includes('bengkulu') || p.includes('aceh') || p.includes('bangka')) return 12000;
+        if (p.includes('kalimantan') || p.includes('sulawesi') || p.includes('nusa tenggara') || p.includes('ntb') || p.includes('ntt')) return 18000;
+        if (p.includes('papua') || p.includes('maluku')) return 30000;
+        return 7000;
+    }
+
+    function recalculateShippingByProvince() {
+        const prov = document.getElementById('shipping-province')?.value || '';
+        const surcharge = getZoneSurcharge(prov);
+        const isFree = subtotal >= freeShipThreshold;
+        const selectedCourier = document.querySelector('input[name="shipping_courier"]:checked')?.value || 'JNE';
+
+        Object.keys(baseCourierRates).forEach(c => {
+            const cost = isFree ? 0 : (baseCourierRates[c] + surcharge);
+            const label = document.querySelector(`[data-courier-rate="${c}"]`);
+            if (label) label.innerText = cost === 0 ? 'GRATIS' : ('Rp ' + cost.toLocaleString('id-ID'));
+            if (c === selectedCourier) currentShipping = cost;
+        });
+
+        recalculateTotal();
+    }
+
+    function recalculateTotal() {
+        const useLoyalty = document.getElementById('use-loyalty-checkbox')?.checked;
+        const maxAllowed = Math.floor(Math.max(0, subtotal - voucherDiscount) * 0.5 / 1000) * 1000;
+        const loyaltyDisc = useLoyalty ? Math.min(availableLoyaltyDiscount, maxAllowed) : 0;
+
+        const row = document.getElementById('loyalty-discount-row');
+        const disp = document.getElementById('loyalty-discount-display');
+        if (row && disp) {
+            row.classList.toggle('hidden', loyaltyDisc <= 0);
+            disp.innerText = '- Rp ' + loyaltyDisc.toLocaleString('id-ID');
+        }
+
+        document.getElementById('shipping-display').innerText = currentShipping === 0 ? 'GRATIS' : ('Rp ' + currentShipping.toLocaleString('id-ID'));
+        const grandTotal = Math.max(0, subtotal - voucherDiscount - loyaltyDisc + currentShipping);
         document.getElementById('grand-total-display').innerText = 'Rp ' + grandTotal.toLocaleString('id-ID');
+    }
+
+    async function checkLoyaltyBalance() {
+        const emailInput = document.getElementById('checkout-email');
+        const phoneInput = document.getElementById('checkout-phone');
+        const email = (emailInput?.value || '').trim();
+        const phone = (phoneInput?.value || '').trim();
+        const box = document.getElementById('loyalty-box');
+        const emptyMsg = document.getElementById('loyalty-empty-msg');
+        if (!email || !email.includes('@')) return;
+        if (phone.replace(/\D/g, '').length < 4) {
+            emptyMsg.innerText = 'Isi Nomor WhatsApp / HP Anda terlebih dahulu untuk verifikasi saldo poin.';
+            emptyMsg.classList.remove('hidden');
+            box.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const res = await fetch('{{ route('shop.checkout.loyalty-check') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ email, phone })
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.points > 0) {
+                availableLoyaltyDiscount = data.max_discount_idr;
+                const maxUsable = Math.min(availableLoyaltyDiscount, Math.floor(Math.max(0, subtotal - voucherDiscount) * 0.5 / 1000) * 1000);
+                document.getElementById('loyalty-points-text').innerText = data.points.toLocaleString('id-ID');
+                document.getElementById('loyalty-value-text').innerText = `Potongan Rp ${maxUsable.toLocaleString('id-ID')} (1 poin = Rp 1.000, maks. 50% subtotal)`;
+                box.classList.remove('hidden');
+                emptyMsg.classList.add('hidden');
+            } else {
+                availableLoyaltyDiscount = 0;
+                const cb = document.getElementById('use-loyalty-checkbox');
+                if (cb) cb.checked = false;
+                box.classList.add('hidden');
+                emptyMsg.innerText = 'Belum ada saldo poin loyalitas untuk email ini. Poin akan terkumpul otomatis dari pesanan ini.';
+                emptyMsg.classList.remove('hidden');
+            }
+            recalculateTotal();
+        } catch (e) {}
     }
 </script>
 @endsection

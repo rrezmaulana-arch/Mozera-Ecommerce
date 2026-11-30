@@ -36,10 +36,15 @@ class StoreAndCheckoutTest extends TestCase
     {
         $product = Product::where('slug', 'puspa-floral-outer-kimono')->firstOrFail();
 
+        $this->get('/collections')->assertOk()->assertSee($product->name);
+        $this->get('/collections?series=ISLA')->assertOk()
+            ->assertSee('ISLA Geometrik Kimono Outer')->assertSee('Lihat produk')->assertDontSee($product->name);
+        $this->get('/collections?search=unlisted-item')->assertOk()->assertSee('Tidak Ada Produk');
+
         $response = $this->get('/products/' . $product->slug);
         $response->assertStatus(200);
         $response->assertSee($product->name);
-        $response->assertSee('Fit Helper');
+        $response->assertSee('Panduan panjang busana');
     }
 
     public function test_cart_addition_and_voucher_discount(): void
@@ -114,13 +119,14 @@ class StoreAndCheckoutTest extends TestCase
         // 1. Verify Homepage contains the Virtual Styling Runway section
         $homeResponse = $this->get('/');
         $homeResponse->assertStatus(200);
-        $homeResponse->assertSee('Virtual Styling Runway');
-        $homeResponse->assertSee('Try The Look');
-        $homeResponse->assertSee('Beli 1 Look Lengkap');
+        $homeResponse->assertSee('Modest Outerwear');
+        $homeResponse->assertSee('Try The');
+        $homeResponse->assertSee('id="open-runway-stage"', false)->assertSee('Look Berikutnya')->assertSee('Tampak Belakang');
+        $homeResponse->assertSee('Shop this look');
 
         // 2. Test 1-Click Add Bundle to Cart
         $sku1 = Sku::where('sku_code', 'PUSPA-OUT-SGE-ALL')->firstOrFail();
-        $sku2 = Sku::where('sku_code', 'PUSPA-SCF-DPK-120')->firstOrFail();
+        $sku2 = Sku::where('sku_code', 'ISLA-DRS-OAT-SM')->firstOrFail();
 
         $bundleResponse = $this->withHeaders(['X-Session-ID' => $sessionId])->post('/cart/add-bundle', [
             'sku_ids' => [$sku1->id, $sku2->id],

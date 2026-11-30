@@ -58,10 +58,8 @@
                         </div>
 
                         <div class="sm:text-right">
-                            <p class="font-bold text-white text-sm">{{ \App\Modules\Shared\Money\Money::format($ord->grand_total_idr) }}</p>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $ord->status === 'paid' ? 'bg-blue-950 text-blue-300' : ($ord->status === 'delivered' ? 'bg-emerald-950 text-emerald-300' : 'bg-neutral-800 text-neutral-300') }}">
-                                {{ ucfirst($ord->status) }}
-                            </span>
+                            <p class="font-bold text-white text-sm mb-1">{{ \App\Modules\Shared\Money\Money::format($ord->grand_total_idr) }}</p>
+                            <x-admin.status-pill type="order" :status="$ord->status" />
                         </div>
                     </div>
                 @empty

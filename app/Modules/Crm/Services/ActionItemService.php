@@ -19,7 +19,8 @@ class ActionItemService
         $createdCount = 0;
 
         // 1. Check Low Stock (< 5 items)
-        $lowStocks = StockBalance::with('sku.product')
+        $lowStocks = StockBalance::forStore()->with('sku.product')
+            ->whereHas('sku', fn ($sku) => $sku->where('is_active', true)->whereHas('product', fn ($product) => $product->where('is_active', true)))
             ->where('available_qty', '<=', 5)
             ->where('physical_qty', '>', 0)
             ->get();
@@ -28,9 +29,10 @@ class ActionItemService
             $sku = $balance->sku;
             if (!$sku) continue;
 
+            $actionUrl = route('admin.store.products.show', $sku->product_id, false) . '#stok-' . $sku->id;
             $exists = ActionItem::where('category', 'REORDER_LOW_STOCK')
                 ->where('status', 'pending')
-                ->where('action_url', 'like', "%{$sku->id}%")
+                ->where('action_url', $actionUrl)
                 ->exists();
 
             if (!$exists) {
@@ -39,8 +41,8 @@ class ActionItemService
                     'category' => 'REORDER_LOW_STOCK',
                     'priority' => 'high',
                     'title' => "Stok Menipis: {$sku->sku_code} ({$sku->name})",
-                    'description' => "Tersisa {$balance->available_qty} pcs di gudang. Segera buat purchase order ke penjahit/supplier.",
-                    'action_url' => "/admin/wms/reorder?sku_id={$sku->id}",
+                    'description' => "Tersisa {$balance->available_qty} unit yang bisa dijual. Periksa stok varian ini.",
+                    'action_url' => $actionUrl,
                     'status' => 'pending',
                 ]);
                 $createdCount++;
@@ -74,7 +76,7 @@ class ActionItemService
         foreach ($pendingFlows as $run) {
             $exists = ActionItem::where('category', 'FLOW_APPROVAL')
                 ->where('status', 'pending')
-                ->where('action_url', 'like', "%{$run->id}%")
+                ->where('action_url', route('admin.crm.flows', ['run' => $run->id], false))
                 ->exists();
 
             if (!$exists) {
@@ -83,8 +85,8 @@ class ActionItemService
                     'category' => 'FLOW_APPROVAL',
                     'priority' => 'medium',
                     'title' => "Persetujuan Kampanye: {$run->flow->name}",
-                    'description' => "Pesan email untuk pelanggan {$run->customer->name} ({$run->customer->email}) siap dikirim setelah persetujuan pemilik.",
-                    'action_url' => "/admin/crm/flows",
+                    'description' => "Pesan email untuk pelanggan {$run->customer->name} ({$run->customer->email}) menunggu persetujuan pemilik.",
+                    'action_url' => route('admin.crm.flows', ['run' => $run->id], false),
                     'status' => 'pending',
                 ]);
                 $createdCount++;

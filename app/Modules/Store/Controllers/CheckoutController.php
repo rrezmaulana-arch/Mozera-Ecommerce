@@ -9,16 +9,62 @@ use App\Modules\Core\Models\Order;
 use App\Modules\Core\Models\OrderItem;
 use App\Modules\Core\Models\Payment;
 use App\Modules\Crm\Models\Consent;
+use App\Modules\Crm\Services\LoyaltyService;
 use App\Modules\Shared\Outbox\DomainEventDispatcher;
 use App\Modules\Store\Models\Cart;
 use App\Modules\Store\Models\Voucher;
 use App\Modules\Store\Models\VoucherRedemption;
+use App\Modules\Store\Services\ShippingRateService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
+    private const COURIER_RATES = ['JNE' => 15000, 'SiCepat' => 18000, 'J&T' => 16000];
+    public const POINT_VALUE_IDR = 1000;
+
+    public function checkLoyalty(Request $request, LoyaltyService $loyaltyService)
+    {
+        $data = $request->validate([
+            'email' => 'required|email|max:150',
+            'phone' => 'required|string|max:30',
+        ]);
+
+        $customer = Customer::where('email', strtolower(trim($data['email'])))
+            ->where('is_active', true)
+            ->first();
+
+        if (! $customer || ! $this->phoneMatches($customer->phone, $data['phone'])) {
+            return response()->json([
+                'points' => 0,
+                'point_value_idr' => self::POINT_VALUE_IDR,
+                'max_discount_idr' => 0,
+            ]);
+        }
+
+        $points = max(0, $loyaltyService->getBalance($customer->id));
+
+        return response()->json([
+            'points' => $points,
+            'point_value_idr' => self::POINT_VALUE_IDR,
+            'max_discount_idr' => $points * self::POINT_VALUE_IDR,
+        ]);
+    }
+
+    private function phoneMatches(?string $storedPhone, ?string $inputPhone): bool
+    {
+        $stored = preg_replace('/\D/', '', (string) $storedPhone);
+        $input = preg_replace('/\D/', '', (string) $inputPhone);
+        if (strlen($stored) < 4 || strlen($input) < 4) {
+            return false;
+        }
+        $normStored = str_starts_with($stored, '62') ? '0' . substr($stored, 2) : $stored;
+        $normInput = str_starts_with($input, '62') ? '0' . substr($input, 2) : $input;
+
+        return $normStored === $normInput || (strlen($input) === 4 && str_ends_with($normStored, $input));
+    }
+
     public function index(Request $request)
     {
         $sessionId = (app()->environment('testing') && $request->header('X-Session-ID'))
@@ -45,10 +91,12 @@ class CheckoutController extends Controller
             }
         }
 
-        // Standard shipping estimation
-        $shippingCostIdr = 15000;
+        $province = $request->old('shipping_province', 'DKI Jakarta');
+        $courierRates = ShippingRateService::ratesFor($province, $cart->total);
+        $shippingCostIdr = $courierRates[$request->old('shipping_courier', 'JNE')] ?? $courierRates['JNE'];
+        $freeShippingThreshold = ShippingRateService::FREE_SHIPPING_THRESHOLD_IDR;
 
-        return view('shop.checkout', compact('cart', 'voucher', 'discountIdr', 'shippingCostIdr'));
+        return view('shop.checkout', compact('cart', 'voucher', 'discountIdr', 'shippingCostIdr', 'courierRates', 'freeShippingThreshold'));
     }
 
     public function process(Request $request)
@@ -74,14 +122,19 @@ class CheckoutController extends Controller
             ? $request->header('X-Session-ID')
             : $request->session()->getId();
 
-        $cart = Cart::where('session_id', $sessionId)->with('items.sku.product')->firstOrFail();
-
-        if ($cart->items->isEmpty()) {
-            return redirect()->route('shop.cart')->with('error', 'Keranjang belanja kosong.');
-        }
-
         try {
-            $order = DB::transaction(function () use ($request, $cart) {
+            $order = DB::transaction(function () use ($request, $sessionId) {
+                $cart = Cart::where('session_id', $sessionId)->with('items.sku.product')->lockForUpdate()->first();
+                if (! $cart || $cart->items->isEmpty()) {
+                    return null;
+                }
+
+                foreach ($cart->items as $item) {
+                    if (! $item->sku?->is_active || ! $item->sku->product?->is_active) {
+                        throw new \RuntimeException('Varian tidak tersedia. Hapus produk tersebut dari keranjang lalu coba lagi.');
+                    }
+                }
+
                 $chWeb = Channel::where('code', 'web')->firstOrFail();
 
                 // 1. Resolve or create customer
@@ -107,7 +160,7 @@ class CheckoutController extends Controller
                 $subtotalIdr = $cart->total;
                 $appliedVoucherCode = $request->session()->get('applied_voucher');
                 $voucher = null;
-                $discountIdr = 0;
+                $voucherDiscountIdr = 0;
 
                 if ($appliedVoucherCode) {
                     $voucher = Voucher::where('code', $appliedVoucherCode)->first();
@@ -115,25 +168,44 @@ class CheckoutController extends Controller
                         if (! $voucher->isUsableBy($subtotalIdr, $customer->id)) {
                             throw new \RuntimeException('Voucher tidak valid, telah kedaluwarsa, atau kuota telah habis.');
                         }
-                        $discountIdr = $voucher->calculateDiscount($subtotalIdr);
+                        $voucherDiscountIdr = $voucher->calculateDiscount($subtotalIdr);
                     }
                 }
 
-                $courierRates = ['JNE' => 15000, 'SiCepat' => 18000, 'J&T' => 16000];
-                $shippingCostIdr = $courierRates[$request->shipping_courier] ?? 15000;
+                // 2b. Optional Loyalty Points redemption (1 poin = Rp 1.000, maks 50% dari sisa subtotal)
+                $loyaltyService = app(LoyaltyService::class);
+                $loyaltyDiscountIdr = 0;
+                $pointsToRedeem = 0;
+                if ($request->boolean('use_loyalty_points') && $this->phoneMatches($customer->phone, $request->customer_phone)) {
+                    $availablePoints = max(0, $loyaltyService->getBalance($customer->id));
+                    $remainingSubtotal = max(0, $subtotalIdr - $voucherDiscountIdr);
+                    $maxLoyaltyDiscount = (int) floor($remainingSubtotal * 0.5);
+                    $maxRedeemablePoints = (int) floor($maxLoyaltyDiscount / self::POINT_VALUE_IDR);
+                    $pointsToRedeem = min($availablePoints, $maxRedeemablePoints);
+                    $loyaltyDiscountIdr = $pointsToRedeem * self::POINT_VALUE_IDR;
+                }
+
+                $discountIdr = $voucherDiscountIdr + $loyaltyDiscountIdr;
+                $shippingCostIdr = ShippingRateService::calculate($request->shipping_courier, $request->shipping_province, $subtotalIdr);
                 $grandTotalIdr = max(0, $subtotalIdr - $discountIdr + $shippingCostIdr);
 
                 // 3. Create Order
                 $orderNumber = 'ORD-' . date('Ymd') . '-' . strtoupper(Str::random(5));
+
+                if ($pointsToRedeem > 0) {
+                    if (! $loyaltyService->redeemPoints($customer->id, $pointsToRedeem, $orderNumber)) {
+                        throw new \RuntimeException('Saldo poin loyalitas tidak mencukupi.');
+                    }
+                }
 
                 $order = Order::create([
                     'ulid' => (string) Str::ulid(),
                     'order_number' => $orderNumber,
                     'channel_id' => $chWeb->id,
                     'customer_id' => $customer->id,
-                    'customer_name' => $customer->name,
+                    'customer_name' => trim($request->customer_name),
                     'customer_email' => $customer->email,
-                    'customer_phone' => $customer->phone,
+                    'customer_phone' => trim($request->customer_phone),
                     'shipping_address' => $request->shipping_address,
                     'shipping_city' => $request->shipping_city,
                     'shipping_province' => $request->shipping_province,
@@ -164,7 +236,7 @@ class CheckoutController extends Controller
                 }
 
                 // 5. Voucher redemption (Atomic increment with quota check)
-                if ($voucher && $discountIdr > 0) {
+                if ($voucher && $voucherDiscountIdr > 0) {
                     if ($voucher->quota !== null) {
                         $updated = DB::table('vouchers')
                             ->where('id', $voucher->id)
@@ -182,7 +254,7 @@ class CheckoutController extends Controller
                         'voucher_id' => $voucher->id,
                         'order_id' => $order->id,
                         'customer_id' => $customer->id,
-                        'discount_idr' => $discountIdr,
+                        'discount_idr' => $voucherDiscountIdr,
                     ]);
                 }
 
@@ -196,17 +268,21 @@ class CheckoutController extends Controller
                     'idempotency_key' => 'IDEMP-' . $order->order_number,
                 ]);
 
-                // 7. Publish order.created domain event SINKRON (atomic stock reservation in WMS)
+                // 7. Reserve stock within the checkout transaction
                 DomainEventDispatcher::publish('order.created', [
                     'order_id' => $order->id,
                     'order_number' => $order->order_number,
                 ]);
 
+                $cart->items()->whereKey($cart->items->modelKeys())->delete();
+
                 return $order;
             });
 
-            // Clear cart & voucher only upon success
-            $cart->items()->delete();
+            if (! $order) {
+                return redirect()->route('shop.cart')->with('error', 'Keranjang belanja kosong.');
+            }
+
             $request->session()->forget('applied_voucher');
 
             return redirect()->route('shop.order.payment', ['ulid' => $order->ulid]);
@@ -216,7 +292,7 @@ class CheckoutController extends Controller
             ]);
 
             $errLower = strtolower($e->getMessage());
-            $friendlyMessage = (str_contains($errLower, 'stok tidak mencukupi') || str_contains($errLower, 'voucher') || str_contains($errLower, 'kuota'))
+            $friendlyMessage = (str_contains($errLower, 'varian tidak tersedia') || str_contains($errLower, 'stok tidak mencukupi') || str_contains($errLower, 'voucher') || str_contains($errLower, 'kuota'))
                 ? $e->getMessage()
                 : 'Maaf, terjadi kendala saat memproses pesanan Anda. Silakan coba beberapa saat lagi.';
 

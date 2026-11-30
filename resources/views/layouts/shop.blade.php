@@ -4,7 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')</title>
-    <meta name="description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear santun, scarf voal ultrafine, dan tiered dress bergaya casual-elegan. #everydaymozera')">
+    <meta name="description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear kimono, trench linen, dan busana santun modern dari MOZÉRA.')">
+    @if(request()->routeIs('shop.catalog') && (request()->filled('search') || request()->filled('sort')))
+        <meta name="robots" content="noindex, follow">
+        <link rel="canonical" href="{{ route('shop.catalog', array_filter(request()->only(['category', 'series']))) }}">
+    @elseif(request()->routeIs('shop.catalog'))
+        <link rel="canonical" href="{{ route('shop.catalog', array_filter(request()->only(['category', 'series', 'page']))) }}">
+    @elseif(request()->routeIs('shop.home', 'shop.product', 'shop.help'))
+        <link rel="canonical" href="{{ url()->current() }}">
+    @else
+        <meta name="robots" content="noindex, follow">
+    @endif
+    <meta property="og:site_name" content="MOZÉRA">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="@yield('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')">
+    <meta property="og:description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear kimono, trench linen, dan busana santun modern dari MOZÉRA.')">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.jpg'))">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')">
+    <meta name="twitter:description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear kimono dan trench linen premium.')">
+    <meta name="twitter:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.jpg'))">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -12,340 +33,217 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="min-h-screen flex flex-col justify-between overflow-x-hidden bg-[#FAF9F6] text-[15px] sm:text-base leading-relaxed">
-
-    <div>
-        <!-- Top Announcement Bar (Single line, single message) -->
-        <div class="bg-neutral-950 text-neutral-300 text-xs py-2 px-4 text-center font-medium tracking-wide">
-            <span>Gratis Ongkir se-Indonesia untuk Pesanan Pertama • Gunakan Kode: <strong class="text-[#DCC3AD] font-semibold tracking-wider font-mono">MOZERAFIRST</strong></span>
+<body class="min-h-screen flex flex-col bg-[#FAF9F6] text-neutral-900">
+    <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:z-[60] focus:bg-white focus:p-3">Langsung ke konten</a>
+    <header class="sticky top-0 z-50 border-b border-stone-200 bg-[#FAF9F6]">
+        <div class="mx-auto grid h-16 max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center px-3 sm:px-8">
+            @php
+                $storeLinks = [
+                    'Shop' => route('shop.catalog'),
+                    'Try The Look' => route('shop.home') . '#try-the-look',
+                    'Bantuan' => route('shop.help'),
+                ];
+            @endphp
+            <nav aria-label="Navigasi utama" class="hidden items-center gap-6 text-[11px] uppercase tracking-[0.18em] font-medium text-neutral-700 md:flex lg:gap-8">
+                @foreach($storeLinks as $label => $url)
+                    <a href="{{ $url }}" class="inline-flex min-h-11 items-center whitespace-nowrap hover:text-neutral-950 underline-offset-4 hover:underline transition-colors" @if(url()->current() === $url) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+            <details id="store-navigation" class="relative justify-self-start md:hidden">
+                <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-sm [&::-webkit-details-marker]:hidden">
+                    <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.5" d="M3 8h18M3 16h18"/></svg>
+                    Menu
+                </summary>
+                <nav aria-label="Store menu" class="absolute -left-1 top-full z-50 mt-2 grid max-h-[75vh] w-[min(18rem,90vw)] overflow-y-auto border border-stone-200 bg-[#FAF9F6] p-3 text-sm shadow-lg">
+                    @foreach($storeLinks as $label => $url)
+                        <a href="{{ $url }}" class="px-3 py-3 hover:bg-stone-100">{{ $label }}</a>
+                    @endforeach
+                </nav>
+            </details>
+            <a href="{{ route('shop.home') }}" aria-label="MOZÉRA, beranda" class="font-serif text-2xl tracking-[.15em] sm:text-3xl">MOZÉRA</a>
+            @php
+                $cartCount = \App\Modules\Store\Models\Cart::where('session_id', session()->getId())->withCount('items')->first()?->items_count ?? 0;
+            @endphp
+            <div class="flex items-center justify-self-end">
+                <a href="{{ route('shop.catalog') }}#cari-produk" data-catalog-search aria-label="Cari produk" class="grid size-11 place-items-center hover:bg-stone-100">
+                    <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.5" stroke-linecap="round" d="m21 21-4.6-4.6m2.6-5.9a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
+                </a>
+                <button type="button" onclick="toggleWishlistDrawer()" aria-label="Wishlist favorit" class="relative grid size-11 place-items-center hover:bg-stone-100 cursor-pointer">
+                    <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.5" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+                    <span id="wishlist-header-count" class="hidden absolute right-0 top-0 min-w-4 bg-[#BA805E] px-1 text-center text-[10px] font-semibold text-white">0</span>
+                </button>
+                <a href="{{ route('shop.cart') }}" aria-label="Keranjang, {{ $cartCount }} produk" class="relative grid size-11 place-items-center hover:bg-stone-100">
+                    <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.5" stroke-linejoin="round" d="M4.5 8h15l1.5 13H3L4.5 8ZM8 10V6a4 4 0 0 1 8 0v4"/></svg>
+                    @if($cartCount > 0)
+                        <span class="absolute right-0 top-0 min-w-4 bg-neutral-950 px-1 text-center text-[10px] font-semibold text-white">{{ $cartCount }}</span>
+                    @endif
+                </a>
+            </div>
         </div>
-
-        <!-- Sticky Navigation Header (Max height 64px, never jumps) -->
-        <header class="sticky top-0 z-50 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-neutral-200/80 transition-all select-none">
-            <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16">
-                    
-                    <!-- Mobile Hamburger Button (Min 44x44px touch target) -->
-                    <div class="flex items-center lg:hidden">
-                        <button type="button" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" aria-label="Buka Menu" class="min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-neutral-800 hover:text-neutral-950 cursor-pointer">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                        </button>
-                    </div>
-
-                    <!-- Brand Logo -->
-                    <div class="flex items-center">
-                        <a href="{{ route('shop.home') }}" class="flex flex-col cursor-pointer group py-1">
-                            <span class="font-serif text-2xl sm:text-[26px] tracking-[0.18em] uppercase font-bold text-neutral-950 group-hover:text-neutral-700 transition-colors">MOZÉRA</span>
-                            <span class="text-[9px] uppercase tracking-[0.28em] text-[#BA805E] -mt-1 font-semibold">Timeless Modest Wear</span>
-                        </a>
-                    </div>
-
-                    <!-- Desktop Navigation Links (Max 4-5 focused items) -->
-                    <nav class="hidden lg:flex items-center space-x-8 text-xs font-bold tracking-wider uppercase">
-                        <!-- Koleksi with Luxury Atelier Dropdown -->
-                        <div class="relative group py-5">
-                            <a href="{{ route('shop.catalog') }}" class="inline-flex items-center gap-1.5 text-neutral-700 group-hover:text-neutral-950 transition-colors cursor-pointer {{ request()->routeIs('shop.catalog') ? 'text-neutral-950' : '' }}">
-                                <span>Koleksi</span>
-                                <svg class="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-900 group-hover:rotate-180 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </a>
-
-                            <!-- Luxury Atelier Dropdown Panel -->
-                            <div class="absolute left-0 top-full pt-1 opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-out z-50 pointer-events-none group-hover:pointer-events-auto">
-                                <div class="w-[620px] bg-[#FAF9F6]/98 backdrop-blur-md rounded-2xl border border-[#EADCCE] shadow-xl p-5 text-left normal-case">
-                                    <div class="grid grid-cols-12 gap-5">
-                                        <!-- Col 1: Kategori Pilihan (5 cols) -->
-                                        <div class="col-span-5 space-y-3 border-r border-[#EADCCE]/70 pr-4">
-                                            <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#BA805E] block">
-                                                Kategori Busana
-                                            </span>
-                                            
-                                            <div class="space-y-1.5">
-                                                <a href="{{ route('shop.catalog') }}" class="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-white transition-all">
-                                                    <div class="w-7 h-7 rounded-lg bg-[#F5EFEB] text-[#BA805E] flex items-center justify-center shrink-0 mt-0.5 group-hover/item:scale-105 transition-transform">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-                                                    </div>
-                                                    <div>
-                                                        <span class="text-xs font-bold text-neutral-900 group-hover/item:text-[#BA805E] transition-colors block">Seluruh Koleksi</span>
-                                                        <span class="text-[11px] text-neutral-500 leading-tight block">Katalog lengkap busana modest</span>
-                                                    </div>
-                                                </a>
-
-                                                <a href="{{ route('shop.catalog', ['category' => 'outerwear']) }}" class="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-white transition-all">
-                                                    <div class="w-7 h-7 rounded-lg bg-[#F5EFEB] text-[#BA805E] flex items-center justify-center shrink-0 mt-0.5 group-hover/item:scale-105 transition-transform">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
-                                                    </div>
-                                                    <div>
-                                                        <div class="flex items-center gap-1.5">
-                                                            <span class="text-xs font-bold text-neutral-900 group-hover/item:text-[#BA805E] transition-colors">Outer & Kimono</span>
-                                                            <span class="text-[8px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-[#BA805E]/10 text-[#BA805E]">Fav</span>
-                                                        </div>
-                                                        <span class="text-[11px] text-neutral-500 leading-tight block">Siluet santun, jatuh & sejuk</span>
-                                                    </div>
-                                                </a>
-
-                                                <a href="{{ route('shop.catalog', ['category' => 'scarf']) }}" class="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-white transition-all">
-                                                    <div class="w-7 h-7 rounded-lg bg-[#F5EFEB] text-[#BA805E] flex items-center justify-center shrink-0 mt-0.5 group-hover/item:scale-105 transition-transform">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.286L13 21l-2.286-6.857L5 12l5.714-2.286L13 3z"/></svg>
-                                                    </div>
-                                                    <div>
-                                                        <div class="flex items-center gap-1.5">
-                                                            <span class="text-xs font-bold text-neutral-900 group-hover/item:text-[#BA805E] transition-colors">Voal Scarf 120x120</span>
-                                                            <span class="text-[8px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-700">Voal</span>
-                                                        </div>
-                                                        <span class="text-[11px] text-neutral-500 leading-tight block">Ultrafine glow menutup dada</span>
-                                                    </div>
-                                                </a>
-                                            </div>
-                                        </div>
-
-                                        <!-- Col 2: Seri & Rilisan Eksklusif (7 cols) -->
-                                        <div class="col-span-7 space-y-3">
-                                            <div class="flex items-center justify-between">
-                                                <span class="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#BA805E]">
-                                                    Seri & Rilisan Eksklusif
-                                                </span>
-                                                <span class="text-[10px] text-neutral-400 font-mono">Edisi Terbatas</span>
-                                            </div>
-
-                                            <div class="grid grid-cols-1 gap-1.5">
-                                                <a href="{{ route('shop.catalog', ['series' => 'PUSPA']) }}" class="group/sub flex items-center justify-between p-2.5 rounded-xl bg-white/70 hover:bg-white border border-transparent hover:border-[#EADCCE] transition-all">
-                                                    <div>
-                                                        <span class="text-xs font-bold text-neutral-900 group-hover/sub:text-[#BA805E] transition-colors block">PUSPA Series</span>
-                                                        <span class="text-[11px] text-neutral-500 font-light block">Motif flora nusantara & siluet lurus santun</span>
-                                                    </div>
-                                                    <span class="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#FAF8F5] text-[#A66747] border border-[#EADCCE]">Tipe A</span>
-                                                </a>
-
-                                                <a href="{{ route('shop.catalog', ['series' => 'ISLA']) }}" class="group/sub flex items-center justify-between p-2.5 rounded-xl bg-white/70 hover:bg-white border border-transparent hover:border-[#EADCCE] transition-all">
-                                                    <div>
-                                                        <span class="text-xs font-bold text-neutral-900 group-hover/sub:text-[#BA805E] transition-colors block">ISLA Collection</span>
-                                                        <span class="text-[11px] text-neutral-500 font-light block">Siluet santai kasual dengan aksen fringe</span>
-                                                    </div>
-                                                    <span class="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#FAF8F5] text-neutral-600 border border-neutral-200">Tipe B</span>
-                                                </a>
-
-                                                <a href="{{ route('shop.catalog', ['series' => 'SEPT_DROPS']) }}" class="group/sub flex items-center justify-between p-2.5 rounded-xl bg-white/70 hover:bg-white border border-transparent hover:border-[#EADCCE] transition-all">
-                                                    <div>
-                                                        <span class="text-xs font-bold text-neutral-900 group-hover/sub:text-[#BA805E] transition-colors block">Sept Drops</span>
-                                                        <span class="text-[11px] text-neutral-500 font-light block">Heritage parang linen edisi terbatas</span>
-                                                    </div>
-                                                    <span class="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#FAF8F5] text-[#BA805E] border border-[#EADCCE]">Heritage</span>
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Footer strip inside menu -->
-                                    <div class="mt-4 pt-3 border-t border-[#EADCCE]/80 flex items-center justify-between text-xs">
-                                        <a href="{{ route('shop.home') }}#try-the-look" class="inline-flex items-center gap-1.5 text-neutral-600 hover:text-[#BA805E] font-medium transition-colors">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-[#BA805E]"></span>
-                                            <span>Lihat Try The Look Virtual Runway</span>
-                                        </a>
-                                        <a href="{{ route('shop.catalog') }}" class="font-bold text-neutral-900 hover:text-[#BA805E] transition-colors inline-flex items-center gap-1">
-                                            <span>Buka Katalog Lengkap</span>
-                                            <span>&rarr;</span>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <a href="{{ route('shop.home') }}#fit-helper" class="text-neutral-700 hover:text-neutral-950 transition-colors py-2 cursor-pointer">Panduan Ukuran</a>
-                        <a href="{{ route('shop.returns') }}" class="text-neutral-700 hover:text-neutral-950 transition-colors py-2 cursor-pointer {{ request()->routeIs('shop.returns') ? 'text-neutral-950 border-b-2 border-neutral-950' : '' }}">Bantuan</a>
-                    </nav>
-
-                    <!-- Right Action Icons (Search, Cart - min 44x44px touch targets) -->
-                    <div class="flex items-center space-x-1 sm:space-x-2">
-                        <!-- Search Icon -->
-                        <a href="{{ route('shop.catalog') }}" aria-label="Cari Produk" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-neutral-800 hover:text-[#BA805E] transition-colors cursor-pointer">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                        </a>
-
-                        <!-- Shopping Cart -->
-                        <a href="{{ route('shop.cart') }}" aria-label="Keranjang Belanja" class="relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-neutral-800 hover:text-[#BA805E] transition-colors cursor-pointer">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                            @php
-                                $cartCount = 0;
-                                if (session()->getId()) {
-                                    $c = \App\Modules\Store\Models\Cart::where('session_id', session()->getId())->withCount('items')->first();
-                                    $cartCount = $c ? $c->items_count : 0;
-                                }
-                            @endphp
-                            @if($cartCount > 0)
-                                <span class="absolute top-1.5 right-1.5 bg-[#BA805E] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
-                                    {{ $cartCount }}
-                                </span>
-                            @endif
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mobile Navigation Drawer -->
-            <div id="mobile-menu" class="hidden lg:hidden border-t border-[#E8DEC9] bg-[#FAF9F6] px-5 py-5 space-y-4 shadow-xl">
-                <!-- Group 1: Kategori Koleksi -->
-                <div class="space-y-1 pb-3 border-b border-neutral-200/80">
-                    <div class="flex items-center justify-between pb-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-[#BA805E]">Koleksi Busana</span>
-                        <a href="{{ route('shop.catalog') }}" class="text-[10px] text-neutral-500 hover:text-neutral-900 font-bold uppercase">Lihat Semua &rarr;</a>
-                    </div>
-                    <a href="{{ route('shop.catalog') }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-sm font-semibold text-neutral-900 transition-colors">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#BA805E]"></span>
-                            <span>Seluruh Koleksi</span>
-                        </div>
-                        <span class="text-[10px] font-mono text-neutral-400">Semua</span>
-                    </a>
-                    <a href="{{ route('shop.catalog', ['category' => 'outerwear']) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-sm text-neutral-800 transition-colors">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-neutral-300"></span>
-                            <span>Outerwear dan Kimono</span>
-                        </div>
-                        <span class="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F5EFEB] text-[#BA805E] border border-[#EADCCE]">Terlaris</span>
-                    </a>
-                    <a href="{{ route('shop.catalog', ['category' => 'scarf']) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-sm text-neutral-800 transition-colors">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-neutral-300"></span>
-                            <span>Voal Scarf 120x120</span>
-                        </div>
-                        <span class="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-neutral-700 border border-neutral-200">Ultrafine</span>
-                    </a>
-                </div>
-
-                <!-- Group 2: Seri Eksklusif -->
-                <div class="space-y-1 pb-3 border-b border-neutral-200/80">
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#BA805E] block pb-1">Seri & Rilisan Eksklusif</span>
-                    <a href="{{ route('shop.catalog', ['series' => 'PUSPA']) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-xs font-medium text-neutral-800 transition-colors">
-                        <span>Seri PUSPA (Flora Nusantara)</span>
-                        <span class="text-[9px] font-mono font-bold text-[#A66747]">Tipe A</span>
-                    </a>
-                    <a href="{{ route('shop.catalog', ['series' => 'ISLA']) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-xs font-medium text-neutral-800 transition-colors">
-                        <span>Seri ISLA (Siluet Fringe)</span>
-                        <span class="text-[9px] font-mono font-bold text-neutral-500">Tipe B</span>
-                    </a>
-                    <a href="{{ route('shop.catalog', ['series' => 'SEPT_DROPS']) }}" class="flex items-center justify-between p-2 rounded-xl hover:bg-white text-xs font-medium text-neutral-800 transition-colors">
-                        <span>Sept Drops (Heritage Parang)</span>
-                        <span class="text-[9px] font-mono font-bold text-[#BA805E]">Limited</span>
-                    </a>
-                </div>
-
-                <div class="space-y-2 pt-1 text-xs">
-                    <a href="{{ route('shop.home') }}#fit-helper" class="block font-semibold text-neutral-800 py-1.5 cursor-pointer flex items-center gap-2">
-                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                        <span>Panduan Ukuran (Fit Helper)</span>
-                    </a>
-                    <a href="{{ route('shop.tracking') }}" class="block font-semibold text-neutral-800 py-1.5 cursor-pointer flex items-center gap-2">
-                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                        <span>Lacak Pesanan Mandiri</span>
-                    </a>
-                    <a href="{{ route('shop.returns') }}" class="block font-semibold text-neutral-800 py-1.5 cursor-pointer flex items-center gap-2">
-                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 15v-1a4 4 0 00-4-4H4m0 0l3-3m-3 3l3 3"/></svg>
-                        <span>Portal Retur dan Tukar Ukuran</span>
-                    </a>
-                </div>
-            </div>
-        </header>
+    </header>
 
         <!-- Global Flash Alerts -->
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
             @if(session('success'))
-                <div class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm flex items-center gap-3">
-                    <svg class="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="my-4 p-4 border-l-2 border-emerald-700 bg-[#F4F8F4] text-emerald-950 text-xs sm:text-sm flex items-center gap-3">
+                    <svg class="w-4 h-4 text-emerald-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ session('success') }}</span>
                 </div>
             @endif
             @if(session('error'))
-                <div class="mb-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-3">
-                    <svg class="w-5 h-5 text-rose-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="my-4 p-4 border-l-2 border-rose-700 bg-rose-50 text-rose-950 text-xs sm:text-sm flex items-center gap-3">
+                    <svg class="w-4 h-4 text-rose-700 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>{{ session('error') }}</span>
                 </div>
             @endif
         </div>
 
         <!-- Main Content -->
-        <main class="w-full">
+        <main id="konten" class="w-full pb-16 sm:pb-24">
             @yield('content')
         </main>
-    </div>
 
-    <!-- Redesigned Footer (Clean 4-column, no technical jargon) -->
-    <footer class="bg-neutral-950 text-neutral-300 mt-20 sm:mt-28 border-t border-neutral-900 select-none">
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 mb-12">
-                <!-- Col 1: Brand Story -->
-                <div class="space-y-4">
-                    <div>
-                        <span class="font-serif text-2xl tracking-[0.18em] uppercase font-bold text-white block">MOZÉRA</span>
-                        <span class="text-[9px] uppercase tracking-[0.28em] text-[#BA805E] font-semibold block -mt-1">Timeless Modest Wear</span>
-                    </div>
-                    <p class="text-xs sm:text-[13px] text-neutral-400 leading-relaxed">
-                        Busana modest wanita Indonesia bergaya casual-elegan. Menghadirkan siluet santun, material sejuk, dan keanggunan abadi untuk setiap hari Anda.
-                    </p>
-                    <div class="flex items-center gap-3 pt-1">
-                        <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram MOZÉRA" class="w-8 h-8 rounded-full bg-neutral-900 hover:bg-[#BA805E] text-white flex items-center justify-center transition-colors">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                        </a>
-                        <a href="https://tiktok.com" target="_blank" rel="noopener" aria-label="TikTok MOZÉRA" class="w-8 h-8 rounded-full bg-neutral-900 hover:bg-[#BA805E] text-white flex items-center justify-center transition-colors">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 003 15.67 6.34 6.34 0 009.34 22a6.34 6.34 0 006.34-6.33V9.05a8.16 8.16 0 004.88 1.6v-3.5a4.85 4.85 0 01-.97-.46z"/></svg>
-                        </a>
-                        <span class="text-xs text-[#BA805E] font-bold font-mono">#everydaymozera</span>
-                    </div>
-                </div>
-
-                <!-- Col 2: Koleksi -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-widest text-neutral-100 mb-3.5">Koleksi Busana</h4>
-                    <ul class="space-y-2.5 text-xs sm:text-[13px] text-neutral-400">
-                        <li><a href="{{ route('shop.catalog', ['category' => 'outerwear']) }}" class="hover:text-white transition-colors cursor-pointer">Outerwear dan Kimono</a></li>
-                        <li><a href="{{ route('shop.catalog', ['category' => 'scarf']) }}" class="hover:text-white transition-colors cursor-pointer">Voal Ultrafine Scarf 120x120</a></li>
-                        <li><a href="{{ route('shop.catalog', ['series' => 'PUSPA']) }}" class="hover:text-white transition-colors cursor-pointer">Seri PUSPA Koleksi</a></li>
-                        <li><a href="{{ route('shop.catalog', ['series' => 'ISLA']) }}" class="hover:text-white transition-colors cursor-pointer">Seri ISLA Koleksi</a></li>
-                        <li><a href="{{ route('shop.catalog', ['series' => 'SEPT_DROPS']) }}" class="hover:text-white transition-colors cursor-pointer">Sept Drops Eksklusif</a></li>
-                    </ul>
-                </div>
-
-                <!-- Col 3: Layanan Pelanggan -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-widest text-neutral-100 mb-3.5">Bantuan dan Layanan</h4>
-                    <ul class="space-y-2.5 text-xs sm:text-[13px] text-neutral-400">
-                        <li><a href="{{ route('shop.tracking') }}" class="hover:text-white transition-colors cursor-pointer">Lacak Status Pesanan</a></li>
-                        <li><a href="{{ route('shop.returns') }}" class="hover:text-white transition-colors cursor-pointer">Portal Retur dan Tukar Ukuran</a></li>
-                        <li><a href="{{ route('shop.home') }}#fit-helper" class="hover:text-white transition-colors cursor-pointer">Panduan Ukuran (Fit Helper)</a></li>
-                        <li><a href="{{ route('shop.returns') }}" class="hover:text-white transition-colors cursor-pointer">Kebijakan Garansi 7 Hari</a></li>
-                    </ul>
-                </div>
-
-                <!-- Col 4: Pembayaran & Pengiriman -->
-                <div>
-                    <h4 class="text-xs font-bold uppercase tracking-widest text-neutral-100 mb-3.5">Metode Pembayaran</h4>
-                    <p class="text-xs sm:text-[13px] text-neutral-400 leading-relaxed mb-3">
-                        Transaksi aman dan instan didukung QRIS, Virtual Account bank nasional, dan kartu debit/kredit.
-                    </p>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-neutral-300">
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">QRIS</span>
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">BCA VA</span>
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">Mandiri</span>
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">BNI</span>
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">GoPay</span>
-                        <span class="px-2 py-1 rounded bg-neutral-900 border border-neutral-800">ShopeePay</span>
-                    </div>
-                </div>
+    <footer class="mt-auto border-t border-stone-200 bg-[#F0ECE4]">
+        <div class="mx-auto grid max-w-[1280px] grid-cols-2 gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[2fr_1fr_1fr]">
+            <div class="col-span-2 lg:col-span-1">
+                <a href="{{ route('shop.home') }}" class="font-serif text-3xl tracking-[.14em]">MOZÉRA</a>
+                <p class="mt-3 max-w-xs text-sm leading-relaxed text-neutral-600">Outerwear bermotif dan scarf voal untuk padu padan sehari-hari.</p>
             </div>
-
-            <!-- Bottom Copyright & Policies -->
-            <div class="pt-6 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-3">
-                <span>&copy; {{ date('Y') }} MOZÉRA. Seluruh hak cipta dilindungi.</span>
-                <div class="flex items-center gap-4 text-xs">
-                    <a href="{{ route('shop.returns') }}" class="hover:text-white transition-colors">Kebijakan Retur</a>
-                    <span>&bull;</span>
-                    <a href="{{ route('shop.catalog') }}" class="hover:text-white transition-colors">Syarat dan Ketentuan</a>
-                    <span>&bull;</span>
-                    <span class="text-neutral-500">Jakarta dan Surabaya, Indonesia</span>
-                </div>
+            <div>
+                <h2 class="mb-3 text-sm font-semibold">Belanja</h2>
+                <ul class="space-y-2 text-sm text-neutral-700">
+                    <li><a class="hover:underline" href="{{ route('shop.catalog') }}">Semua koleksi</a></li>
+                    <li><a class="hover:underline" href="{{ route('shop.home') }}#try-the-look">Lookbook</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2 class="mb-3 text-sm font-semibold">Bantuan</h2>
+                <ul class="space-y-2 text-sm text-neutral-700">
+                    <li><a class="hover:underline" href="{{ route('shop.tracking') }}">Lacak pesanan</a></li>
+                    <li><a class="hover:underline" href="{{ route('shop.returns') }}">Ajukan retur</a></li>
+                    <li><a class="hover:underline" href="{{ route('shop.home') }}#fit-helper">Panduan ukuran</a></li>
+                    <li><a class="hover:underline" href="{{ route('shop.help') }}#pengiriman">Pengiriman dan pembayaran</a></li>
+                </ul>
             </div>
         </div>
+        <div class="mx-auto max-w-[1280px] border-t border-stone-300 px-5 py-4 text-xs text-neutral-600 sm:px-8">&copy; {{ date('Y') }} MOZÉRA</div>
     </footer>
 
+    <!-- Wishlist Slide-Over Drawer -->
+    <div id="wishlist-backdrop" onclick="toggleWishlistDrawer()" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs"></div>
+    <aside id="wishlist-drawer" aria-label="Daftar Favorit" class="fixed inset-y-0 right-0 z-50 w-[min(24rem,92vw)] translate-x-full bg-[#FAF9F6] border-l border-[#EAE1D5] shadow-2xl transition-transform duration-300 flex flex-col">
+        <div class="flex items-center justify-between px-6 py-5 border-b border-[#EAE1D5]">
+            <div>
+                <span class="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#BA805E] block">Favorit Anda</span>
+                <h2 class="font-serif text-xl font-semibold text-neutral-950">Wishlist</h2>
+            </div>
+            <button type="button" onclick="toggleWishlistDrawer()" aria-label="Tutup Wishlist" class="p-2 text-lg text-neutral-500 hover:text-neutral-950 cursor-pointer">&times;</button>
+        </div>
+        <div id="wishlist-items" class="flex-1 overflow-y-auto p-6 space-y-4 text-xs"></div>
+    </aside>
+
+    <script>
+        (function () {
+            const KEY = 'mozera_wishlist_v1';
+            function getList() {
+                try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+            }
+            function saveList(list) {
+                localStorage.setItem(KEY, JSON.stringify(list));
+                renderWishlist();
+            }
+            window.toggleWishlistItem = function (item) {
+                let list = getList();
+                const exists = list.some(x => x.slug === item.slug);
+                list = exists ? list.filter(x => x.slug !== item.slug) : [item, ...list].slice(0, 20);
+                saveList(list);
+                return !exists;
+            };
+            window.toggleWishlistDrawer = function () {
+                const drawer = document.getElementById('wishlist-drawer');
+                const backdrop = document.getElementById('wishlist-backdrop');
+                if (!drawer) return;
+                const opening = drawer.classList.contains('translate-x-full');
+                drawer.classList.toggle('translate-x-full', !opening);
+                backdrop.classList.toggle('hidden', !opening);
+                if (opening) renderWishlist();
+            };
+            function renderWishlist() {
+                const list = getList();
+                const badge = document.getElementById('wishlist-header-count');
+                if (badge) {
+                    badge.textContent = list.length;
+                    badge.classList.toggle('hidden', list.length === 0);
+                }
+                const box = document.getElementById('wishlist-items');
+                if (box) {
+                    box.textContent = '';
+                    if (!list.length) {
+                        const empty = document.createElement('p');
+                        empty.className = 'text-neutral-500 text-center py-12';
+                        empty.textContent = 'Belum ada produk disimpan. Ketuk ikon hati pada produk favorit Anda.';
+                        box.appendChild(empty);
+                    } else {
+                        const safeUrl = u => (typeof u === 'string' && (u.startsWith('/') || /^https?:\/\//i.test(u))) ? u : '#';
+                        list.forEach(item => {
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center gap-3.5 pb-4 border-b border-[#EAE1D5]';
+
+                            const imgLink = document.createElement('a');
+                            imgLink.href = safeUrl(item.url);
+                            imgLink.className = 'w-16 h-20 bg-[#EFE7DB] shrink-0 flex items-end justify-center overflow-hidden';
+                            const img = document.createElement('img');
+                            img.src = safeUrl(item.image);
+                            img.alt = String(item.name || '');
+                            img.className = 'h-[92%] w-auto object-contain';
+                            imgLink.appendChild(img);
+
+                            const info = document.createElement('div');
+                            info.className = 'flex-1 min-w-0';
+                            const titleLink = document.createElement('a');
+                            titleLink.href = safeUrl(item.url);
+                            titleLink.className = 'font-serif text-sm font-semibold text-neutral-950 hover:text-[#BA805E] block truncate';
+                            titleLink.textContent = String(item.name || '');
+
+                            const price = document.createElement('p');
+                            price.className = 'text-[11px] text-neutral-600 mt-0.5';
+                            price.textContent = String(item.price || '');
+
+                            const rmBtn = document.createElement('button');
+                            rmBtn.type = 'button';
+                            rmBtn.className = 'mt-1.5 text-[10px] uppercase tracking-wider text-rose-600 hover:underline cursor-pointer';
+                            rmBtn.textContent = 'Hapus';
+                            rmBtn.addEventListener('click', () => window.toggleWishlistItem({ slug: String(item.slug || '') }));
+
+                            info.append(titleLink, price, rmBtn);
+                            row.append(imgLink, info);
+                            box.appendChild(row);
+                        });
+                    }
+                }
+                document.querySelectorAll('[data-wishlist-slug]').forEach(btn => {
+                    const active = list.some(x => x.slug === btn.dataset.wishlistSlug);
+                    btn.classList.toggle('text-[#BA805E]', active);
+                    btn.classList.toggle('border-[#BA805E]', active);
+                    const svg = btn.querySelector('svg');
+                    if (svg) svg.setAttribute('fill', active ? 'currentColor' : 'none');
+                });
+            }
+            document.addEventListener('DOMContentLoaded', renderWishlist);
+        })();
+    </script>
+    <script>
+        const navigation = document.getElementById('store-navigation');
+        document.addEventListener('click', event => {
+            if (!navigation.contains(event.target) || event.target.closest('#store-navigation a')) navigation.open = false;
+        });
+        navigation.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                navigation.open = false;
+                navigation.querySelector('summary').focus();
+            }
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>
