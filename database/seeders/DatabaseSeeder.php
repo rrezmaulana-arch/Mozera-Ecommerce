@@ -48,6 +48,16 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
         ]);
 
+        User::create([
+            'ulid' => (string) Str::ulid(),
+            'name' => 'Moetia',
+            'email' => 'moetia@mozera.id',
+            'role' => 'owner',
+            'phone' => '081234567899',
+            'password' => Hash::make('moetia123'),
+            'is_active' => true,
+        ]);
+
         $storeAdmin = User::create([
             'ulid' => (string) Str::ulid(),
             'name' => 'Sarah Store Admin',
@@ -83,21 +93,21 @@ class DatabaseSeeder extends Seeder
             'code' => 'PUSPA',
             'name' => 'PUSPA Series',
             'description' => 'Koleksi elegan terinspirasi motif flora Nusantara dengan material premium yang sejuk dan jatuh anggun.',
-            'banner_image' => '/images/models/look-1-terracotta.png',
+            'banner_image' => '/images/models/look-1-terracotta.webp',
         ]);
 
         $seriesIsla = Series::create([
             'code' => 'ISLA',
             'name' => 'ISLA Collection',
             'description' => 'Siluet santai dan minimalis untuk tampilan effortless chic sehari-hari (#everydayitsfriday).',
-            'banner_image' => '/images/models/look-2-sage.png',
+            'banner_image' => '/images/models/look-2-sage.webp',
         ]);
 
         $seriesSept = Series::create([
             'code' => 'SEPT_DROPS',
             'name' => 'Sept Drops',
             'description' => 'Koleksi edisi terbatas rilisan September dengan kuota eksklusif dan material linen pilihan.',
-            'banner_image' => '/images/models/look-4-parang.png',
+            'banner_image' => '/images/models/look-4-parang.webp',
         ]);
 
         // 5. Products & SKUs (Fokus 100% Atasan Kimono Outer & Scarf Modest)
@@ -111,11 +121,11 @@ class DatabaseSeeder extends Seeder
             'care_instructions' => 'Cuci tangan dengan air dingin, jemur di tempat teduh, setrika suhu sedang.',
             'length_cm' => 110,
             'is_preorder' => false,
-            'primary_image' => '/images/models/look-1-terracotta.png',
+            'primary_image' => '/images/models/look-1-terracotta.webp',
             'gallery_images' => [
-                '/images/models/look-1-terracotta.png',
-                '/images/models/look-2-sage.png',
-                '/images/models/look-3-navy.png',
+                '/images/models/look-1-terracotta.webp',
+                '/images/models/look-2-sage.webp',
+                '/images/models/look-3-navy.webp',
             ],
             'is_active' => true,
         ]);
@@ -130,7 +140,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 389000,
             'cost_idr' => 175000,
             'weight_grams' => 350,
-            'image_url' => '/images/models/look-2-sage.png',
+            'image_url' => '/images/models/look-2-sage.webp',
         ]);
 
         $sku1_terracotta_all = Sku::create([
@@ -143,7 +153,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 389000,
             'cost_idr' => 175000,
             'weight_grams' => 350,
-            'image_url' => '/images/models/look-1-terracotta.png',
+            'image_url' => '/images/models/look-1-terracotta.webp',
         ]);
 
         $sku1_navy_all = Sku::create([
@@ -156,7 +166,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 389000,
             'cost_idr' => 175000,
             'weight_grams' => 350,
-            'image_url' => '/images/models/look-3-navy.png',
+            'image_url' => '/images/models/look-3-navy.webp',
         ]);
 
         $prod2 = Product::create([
@@ -169,9 +179,9 @@ class DatabaseSeeder extends Seeder
             'care_instructions' => 'Cuci dengan sampo lembut, hindari memeras terlalu kencang.',
             'length_cm' => 120,
             'is_preorder' => false,
-            'primary_image' => '/images/models/look-1-terracotta.png',
+            'primary_image' => '/images/models/look-1-terracotta.webp',
             'gallery_images' => [
-                '/images/models/look-1-terracotta.png',
+                '/images/models/look-1-terracotta.webp',
             ],
             'is_active' => false,
         ]);
@@ -186,7 +196,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 149000,
             'cost_idr' => 60000,
             'weight_grams' => 120,
-            'image_url' => '/images/models/puspa-scarf-voal.png',
+            'image_url' => '/images/models/puspa-scarf-voal.webp',
         ]);
 
         $sku2_olive = Sku::create([
@@ -199,7 +209,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 149000,
             'cost_idr' => 60000,
             'weight_grams' => 120,
-            'image_url' => '/images/models/puspa-scarf-voal.png',
+            'image_url' => '/images/models/puspa-scarf-voal.webp',
         ]);
 
         $prod3 = Product::create([
@@ -213,9 +223,9 @@ class DatabaseSeeder extends Seeder
             'length_cm' => 105,
             'is_preorder' => true,
             'preorder_lead_days' => 10,
-            'primary_image' => '/images/models/look-2-sage.png',
+            'primary_image' => '/images/models/look-2-sage.webp',
             'gallery_images' => [
-                '/images/models/look-2-sage.png',
+                '/images/models/look-2-sage.webp',
             ],
             'is_active' => true,
         ]);
@@ -230,7 +240,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 429000,
             'cost_idr' => 195000,
             'weight_grams' => 450,
-            'image_url' => '/images/models/look-2-sage.png',
+            'image_url' => '/images/models/look-2-sage.webp',
         ]);
 
         $sku3_isla_lxl = Sku::create([
@@ -243,7 +253,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 429000,
             'cost_idr' => 195000,
             'weight_grams' => 480,
-            'image_url' => '/images/models/look-2-sage.png',
+            'image_url' => '/images/models/look-2-sage.webp',
         ]);
 
         $prod4 = Product::create([
@@ -256,9 +266,9 @@ class DatabaseSeeder extends Seeder
             'care_instructions' => 'Dry clean direkomendasikan.',
             'length_cm' => 115,
             'is_preorder' => false,
-            'primary_image' => '/images/models/look-4-parang.png',
+            'primary_image' => '/images/models/look-4-parang.webp',
             'gallery_images' => [
-                '/images/models/look-4-parang.png',
+                '/images/models/look-4-parang.webp',
             ],
             'is_active' => true,
         ]);
@@ -273,7 +283,7 @@ class DatabaseSeeder extends Seeder
             'price_idr' => 549000,
             'cost_idr' => 240000,
             'weight_grams' => 550,
-            'image_url' => '/images/models/look-4-parang.png',
+            'image_url' => '/images/models/look-4-parang.webp',
         ]);
 
         // 6. Opening stock
@@ -523,7 +533,7 @@ class DatabaseSeeder extends Seeder
             'code' => 'SEPT-DROP-EXCLUSIVE',
             'title' => 'Sept Drops: Limited Outerwear Release',
             'description' => 'Rilisan terbatas mantel linen premium edisi September. Tersedia hanya 20 pcs nasional.',
-            'banner_url' => '/images/models/look-4-parang.png',
+            'banner_url' => '/images/models/look-4-parang.webp',
             'drop_time' => now()->subDays(2),
             'end_time' => now()->addDays(5),
             'is_active' => true,
@@ -543,7 +553,7 @@ class DatabaseSeeder extends Seeder
             'status' => 'submitted',
             'reason' => 'Tukar Ukuran / Ingin Varian Warna Berbeda',
             'notes' => 'Bahan kimono sangat bagus, namun saya ingin tukar warna ke Terracotta jika masih ada stok.',
-            'photo_url' => '/images/models/look-3-navy.png',
+            'photo_url' => '/images/models/look-3-navy.webp',
         ]);
 
         ReturnItem::create([

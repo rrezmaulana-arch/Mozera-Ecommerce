@@ -12,7 +12,7 @@
     $catalogName = implode(' · ', array_filter([$seriesName, $categoryName])) ?: 'All Collections';
     $catalogDesc = $activeSeries?->description
         ?: 'Koleksi modest outerwear, kimono, dan heritage trench MOZÉRA. Dirancang dengan potongan santun wudhu-friendly dan material ringan untuk iklim tropis.';
-    $bannerImg = $activeSeries?->banner_image ?: '/images/try-the-look/look1-puspa-kimono.jpg';
+    $bannerImg = $activeSeries?->banner_image ?: '/images/try-the-look/look1-puspa-kimono.webp';
 @endphp
 
 @section('title', $catalogName . ' — MOZÉRA')

@@ -43,7 +43,7 @@
                 'cta_url' => route('shop.catalog'),
                 'secondary_label' => 'Try The Look',
                 'secondary_url' => '#try-the-look',
-                'media_path' => '/images/try-the-look/look2-sept-trench.jpg',
+                'media_path' => '/images/try-the-look/look2-sept-trench.webp',
                 'media_type' => 'image',
                 'display_mode' => 'cover',
             ]]);
@@ -573,7 +573,7 @@
                     </div>
 
                     <img
-                        src="/images/models/model-a-2-front.png"
+                        src="/images/models/model-a-2-front.webp"
                         alt="Model referensi proporsi panjang outer MOZÉRA"
                         loading="lazy"
                         class="relative z-10 h-[92%] w-auto object-contain object-bottom pointer-events-none"

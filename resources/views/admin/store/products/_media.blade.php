@@ -48,7 +48,7 @@
 
             <details class="rounded-xl border border-neutral-800 bg-neutral-950/60 p-3" @if($errors->has('primary_image')) open @endif>
                 <summary class="cursor-pointer text-[11px] font-semibold text-neutral-400">Atau pakai URL / path foto yang sudah ada</summary>
-                <input type="text" name="primary_image" value="{{ old('primary_image', $product?->primary_image) }}" placeholder="https://... atau /images/models/nama-foto.png"
+                <input type="text" name="primary_image" value="{{ old('primary_image', $product?->primary_image) }}" placeholder="https://... atau /images/models/nama-foto.webp"
                     class="mt-2 w-full px-3.5 py-2.5 bg-neutral-950 border border-neutral-700 rounded-xl text-white focus:outline-none focus:border-[#BA805E]">
                 <p class="mt-1 text-[10px] text-neutral-500">Diabaikan bila Anda mengunggah file foto utama.</p>
                 @error('primary_image')<p class="mt-1 text-[11px] text-rose-400">{{ $message }}</p>@enderror

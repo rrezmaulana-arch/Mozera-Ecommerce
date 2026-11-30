@@ -21,11 +21,11 @@
     <meta property="og:title" content="@yield('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')">
     <meta property="og:description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear kimono, trench linen, dan busana santun modern dari MOZÉRA.')">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.jpg'))">
+    <meta property="og:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.webp'))">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="@yield('title', 'MOZÉRA — Timeless Modest Wear & Premium Outerwear')">
     <meta name="twitter:description" content="@yield('meta_description', 'Koleksi modest fashion wanita Indonesia: outerwear kimono dan trench linen premium.')">
-    <meta name="twitter:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.jpg'))">
+    <meta name="twitter:image" content="@yield('og_image', url('/images/try-the-look/look2-sept-trench.webp'))">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">

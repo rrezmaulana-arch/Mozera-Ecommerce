@@ -62,7 +62,7 @@ class AdminProductController extends Controller
 
         $primary = $request->hasFile('primary_image_file')
             ? ImageUploader::store($request->file('primary_image_file'), 'products')
-            : ($request->primary_image ?: '/images/models/outer-a-1.png');
+            : ($request->primary_image ?: '/images/models/outer-a-1.webp');
 
         $gallery = [];
         foreach ((array) $request->file('gallery_files', []) as $file) {

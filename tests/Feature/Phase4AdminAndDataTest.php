@@ -238,7 +238,7 @@ class Phase4AdminAndDataTest extends TestCase
             'cta_label' => 'Belanja',
             'cta_url' => '/collections',
             'display_mode' => 'contain',
-            'media_path' => '/images/models/model-a-1-front.png',
+            'media_path' => '/images/models/model-a-1-front.webp',
             'sort_order' => 1,
             'is_active' => 1,
         ])->assertRedirect(route('admin.store.slides.index'));
@@ -246,7 +246,7 @@ class Phase4AdminAndDataTest extends TestCase
         $resp = $this->actingAs($admin)->post(route('admin.store.looks.store'), [
             'title' => 'Look Uji Coba',
             'product_id' => $product->id,
-            'front_image' => '/images/models/model-a-1-front.png',
+            'front_image' => '/images/models/model-a-1-front.webp',
             'sort_order' => 5,
             'is_active' => 1,
         ]);
