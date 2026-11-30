@@ -16,19 +16,25 @@ foreach ($tmpDirs as $dir) {
     }
 }
 
-// 2. Salin SQLite database yang sudah ter-seed jika belum ada di /tmp
+// 2. Salin SQLite database yang sudah ter-seed jika belum ada atau versi deploy lebih baru
 $sourceDb = __DIR__ . '/../database/database.sqlite';
 $targetDb = '/tmp/database/database.sqlite';
 
-if (file_exists($sourceDb) && !file_exists($targetDb)) {
+if (file_exists($sourceDb) && (!file_exists($targetDb) || filemtime($sourceDb) > filemtime($targetDb))) {
     @copy($sourceDb, $targetDb);
 }
 
 // 3. Environment Variables untuk Vercel Serverless
+// Jika APP_KEY / MIDTRANS_SERVER_KEY belum diset di Vercel (mode sandbox/preview),
+// gunakan fallback ephemeral non-rahasia agar aplikasi tetap bisa dibuka tanpa hardcode secret di Git.
+$isMidtransProd = strtolower((string) (getenv('MIDTRANS_IS_PRODUCTION') ?: ($_ENV['MIDTRANS_IS_PRODUCTION'] ?? 'false'))) === 'true';
+$sandboxAppKey = 'base64:' . base64_encode(hash('sha256', __DIR__ . '|mozera-vercel-sandbox', true));
+
 $defaults = [
     'APP_NAME' => 'MOZERA',
     'APP_ENV' => 'production',
     'APP_DEBUG' => 'false',
+    'APP_KEY' => $sandboxAppKey,
     'DB_CONNECTION' => 'sqlite',
     'DB_DATABASE' => file_exists($targetDb) ? $targetDb : (file_exists($sourceDb) ? $sourceDb : ':memory:'),
     'SESSION_DRIVER' => 'cookie',
@@ -43,6 +49,11 @@ $defaults = [
     'APP_ROUTES_CACHE' => '/tmp/storage/framework/cache/routes.php',
     'APP_EVENTS_CACHE' => '/tmp/storage/framework/cache/events.php',
 ];
+
+if (! $isMidtransProd) {
+    $defaults['MIDTRANS_SERVER_KEY'] = 'SB-Mid-server-SANDBOX-PLACEHOLDER';
+    $defaults['MIDTRANS_CLIENT_KEY'] = 'SB-Mid-client-SANDBOX-PLACEHOLDER';
+}
 
 foreach ($defaults as $k => $v) {
     if (!getenv($k) && !isset($_ENV[$k])) {
